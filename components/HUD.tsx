@@ -11,6 +11,10 @@ import { REGISTER_COUNT } from '@/lib/programCards';
 import { buttonClassName, selectedClassName } from '@/lib/styles';
 import { ROBOT_COLORS, ROBOT_BG_COLORS } from '@/types/robot';
 import { ProgrammingTimer } from '@/components/ProgrammingTimer';
+import { FloatingTooltip } from '@/components/FloatingTooltip';
+import { kindOf } from '@/components/upgrades/shop/ReplaceUpgradePicker';
+import { UPGRADE_INFO } from '@/lib/upgrades';
+import type { UpgradeType } from '@/types/playerGameState';
 
 /**
  * CSS Tailwind code for the overall HUD of the gameboard scene
@@ -100,6 +104,10 @@ export default function HUD({
   const robotModel = player.robot?.robotModel;
   const playerColorHex = robotModel ? ROBOT_COLORS[robotModel] : undefined;
   const backgroundColorHex = robotModel ? ROBOT_BG_COLORS[robotModel] : undefined;
+  const upgrades: UpgradeType[] = player.upgrades ?? [];
+  const permanentUpgrades = upgrades.filter((type) => kindOf(type) === 'PERMANENT');
+  const temporaryUpgrades = upgrades.filter((type) => kindOf(type) === 'TEMPORARY');
+
   return (
     <section
       className={`flex h-full min-h-0 w-full flex-col rounded-xl border-2 border-cobber-dark bg-iron p-2 shadow-2xl shadow-black/50 sm:p-3 ${
@@ -119,76 +127,6 @@ export default function HUD({
               </p>
             ) : null}
 
-            {/* Other players' registers */}
-            <div className="flex w-full shrink-0 flex-wrap justify-center gap-2">
-              {gameState.players
-                .filter((p) => p.username !== player.username)
-                .map((p) => {
-                  const otherRobotModel = p.robot?.robotModel || 'orangeRobot';
-                  const otherColorHex = ROBOT_COLORS[otherRobotModel] || '#334155';
-
-                  return (
-                    <div
-                      key={p.username}
-                      className="flex items-center gap-2 rounded-lg border-2 px-2 py-1 shadow"
-                      style={{
-                        borderColor: otherColorHex,
-                        backgroundColor: ROBOT_BG_COLORS[otherRobotModel],
-                      }}
-                    >
-                      {/* The sprite identifies the player without relying on the border color. */}
-                      <Image
-                        alt=""
-                        className="shrink-0 object-contain"
-                        height={20}
-                        src={robotModelSprite(otherRobotModel)}
-                        width={20}
-                      />
-
-                      {p.online === false && onKickVote ? (
-                        <button
-                          type="button"
-                          title={`Start a vote to kick ${p.username}`}
-                          onClick={() => onKickVote(p.username)}
-                          className="flex items-center gap-1 text-[10px] font-bold text-bone underline decoration-red-400 underline-offset-2 sm:text-xs"
-                        >
-                          <OnlineDot online={p.online} />
-                          {p.username}
-                        </button>
-                      ) : (
-                        <span className="flex items-center gap-1 text-[10px] font-bold text-bone sm:text-xs">
-                          <OnlineDot online={p.online} />
-                          {p.username}
-                        </span>
-                      )}
-
-                      {p.programSubmitted ? (
-                        <span className="text-[9px] font-bold uppercase text-verdigris-light">
-                          Ready
-                        </span>
-                      ) : null}
-
-                      <div className="flex gap-0.5">
-                        {Array.from({ length: REGISTER_COUNT }).map((_, index) => {
-                          const registerCard = p.register?.[index]?.registerCard ?? null;
-
-                          return (
-                            <div
-                              key={index}
-                              className={`flex h-6 w-5 items-center justify-center rounded border border-steel-dark bg-iron text-[7px] font-bold leading-tight text-bone ${
-                                activeRegisterIndex === index ? 'ring-1 ring-verdigris' : ''
-                              }`}
-                            >
-                              {registerCard ? <CardInfo card={registerCard} /> : ''}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-
             {/* Board fills leftover height without forcing page scroll */}
             <div className="relative z-0 min-h-0 w-full flex-1">
               <div className="absolute inset-0 flex items-center justify-center">{children}</div>
@@ -197,7 +135,7 @@ export default function HUD({
 
           {/* Programming bar - above hand modal while placing so drag-drop hits */}
           <div
-            className={`flex z-1 shrink-0 flex-col gap-1 rounded-md border-2 p-2 ${
+            className={`flex z-1 shrink-0 flex-col gap-1 rounded-md border-2 p-5 ${
               placingCard ? 'relative z-[60]' : ''
             }`}
             style={{ borderColor: playerColorHex, backgroundColor: backgroundColorHex }}
@@ -215,9 +153,9 @@ export default function HUD({
                 </div>
               </button>
 
-              <div className="h-10 w-px shrink-0 bg-steel-dark" />
+              <div className="h-15 w-px shrink-0 bg-steel-dark" />
 
-              <div className="relative flex items-center gap-1" aria-label="Registers">
+              <div className="relative flex items-center gap-1.5 shrink-0" aria-label="Registers">
                 {player.register.map((register, index) => (
                   <button
                     type="button"
@@ -239,7 +177,7 @@ export default function HUD({
                       setSelectedIndex(null);
                     }}
                     key={register.registerNumber}
-                    className={`flex h-12 w-9 cursor-pointer items-center justify-center rounded-md border-2 text-xs font-bold text-bone shadow-md shadow-black/30 transition disabled:cursor-not-allowed disabled:opacity-50 sm:h-14 sm:w-10 ${
+                    className={`flex h-[76px] w-[56px] shrink-0 cursor-pointer items-center justify-center rounded-md border-2 text-xs font-bold text-bone shadow-md shadow-black/30 transition disabled:cursor-not-allowed disabled:opacity-50 ${
                       selectedIndex === index || activeRegisterIndex === index
                         ? selectedClassName
                         : 'border-steel-dark bg-charcoal hover:border-cobber-light'
@@ -250,6 +188,104 @@ export default function HUD({
                     )}
                   </button>
                 ))}
+
+                <div className="mx-3 h-15 w-px shrink-0 bg-steel-dark" />
+                {/* Permanent and Temporary Upgrade Slots/Registers */}
+                <div className="flex items-end gap-6 shrink-0">
+                  {/* Permanent Upgrades Slots */}
+                  <div className="flex flex-col items-center gap-1.5 shrink-0">
+                    <div className="flex gap-1.5" aria-label="Permanent Upgrades">
+                      {Array.from({ length: 3 }).map((_, index) => {
+                        const upgradeType = permanentUpgrades[index] ?? null;
+                        const info = upgradeType ? UPGRADE_INFO[upgradeType] : null;
+
+                        const slot = (
+                          <div
+                            key={`perm-${index}`}
+                            className="flex h-[76px] w-[56px] shrink-0 items-center justify-center overflow-hidden rounded-md border-2 border-steel-dark bg-charcoal p-1 text-center text-[8px] font-bold leading-tight text-bone shadow-md shadow-black/30"
+                            title={
+                              info ? `${info.label}: ${info.description}` : 'Permanent Upgrade Slot'
+                            }
+                          >
+                            {info ? (
+                              <span className="break-words line-clamp-3">{info.label}</span>
+                            ) : null}
+                          </div>
+                        );
+                        return info ? (
+                          <FloatingTooltip
+                            key={`perm-tip-${index}`}
+                            label={info.label}
+                            description={info.description}
+                          >
+                            {(tip) => (
+                              <div
+                                className="shrink-0"
+                                onMouseEnter={tip.onMouseEnter}
+                                onMouseLeave={tip.onMouseLeave}
+                                onFocus={tip.onFocus}
+                                onBlur={tip.onBlur}
+                                aria-describedby={tip['aria-describedby']}
+                              >
+                                {slot}
+                              </div>
+                            )}
+                          </FloatingTooltip>
+                        ) : (
+                          slot
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Temporary Upgrades Slots */}
+                  <div className="flex flex-col items-center gap-1.5 shrink-0">
+                    <div className="flex gap-1.5" aria-label="Temporary Upgrades">
+                      {Array.from({ length: 3 }).map((_, index) => {
+                        const upgradeType = temporaryUpgrades[index] ?? null;
+                        const info = upgradeType ? UPGRADE_INFO[upgradeType] : null;
+
+                        const slot = (
+                          <div
+                            key={`temp-${index}`}
+                            className="flex h-[76px] w-[56px] shrink-0 items-center justify-center overflow-hidden rounded-md border-2 border-steel-dark bg-charcoal p-1 text-center text-[8px] font-bold leading-tight text-bone shadow-md shadow-black/30"
+                            title={
+                              info ? `${info.label}: ${info.description}` : 'Temporary Upgrade Slot'
+                            }
+                          >
+                            {info ? (
+                              <span className="w-full overflow-hidden break-words line-clamp-3">
+                                {info.label}
+                              </span>
+                            ) : null}
+                          </div>
+                        );
+
+                        return info ? (
+                          <FloatingTooltip
+                            key={`temp-tip-${index}`}
+                            label={info.label}
+                            description={info.description}
+                          >
+                            {(tip) => (
+                              <div
+                                onMouseEnter={tip.onMouseEnter}
+                                onMouseLeave={tip.onMouseLeave}
+                                onFocus={tip.onFocus}
+                                onBlur={tip.onBlur}
+                                aria-describedby={tip['aria-describedby']}
+                              >
+                                {slot}
+                              </div>
+                            )}
+                          </FloatingTooltip>
+                        ) : (
+                          slot
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -289,6 +325,75 @@ export default function HUD({
           </div>
           <div className="shrink-0">
             <PlayerInfo player={player} />
+          </div>
+          {/* Other players' registers */}
+          <div className="flex shrink-0 flex-col gap-2">
+            {gameState.players
+              .filter((p) => p.username !== player.username)
+              .map((p) => {
+                const otherRobotModel = p.robot?.robotModel || 'orangeRobot';
+                const otherColorHex = ROBOT_COLORS[otherRobotModel] || '#334155';
+
+                return (
+                  <div
+                    key={p.username}
+                    className="flex items-center gap-1.5 rounded-lg border-2 px-2 py-1 shadow gap-1.5"
+                    style={{
+                      borderColor: otherColorHex,
+                      backgroundColor: ROBOT_BG_COLORS[otherRobotModel],
+                    }}
+                  >
+                    {/* The sprite identifies the player without relying on the border color. */}
+                    <Image
+                      alt=""
+                      className="shrink-0 object-contain"
+                      height={25}
+                      src={robotModelSprite(otherRobotModel)}
+                      width={25}
+                    />
+
+                    {p.online === false && onKickVote ? (
+                      <button
+                        type="button"
+                        title={`Start a vote to kick ${p.username}`}
+                        onClick={() => onKickVote(p.username)}
+                        className="flex items-center gap-1 text-[8px] font-bold text-bone underline decoration-red-400 underline-offset-2 sm:text-xs"
+                      >
+                        <OnlineDot online={p.online} />
+                        {p.username}
+                      </button>
+                    ) : (
+                      <span className="flex items-center gap-1 text-[8px] font-bold text-bone sm:text-xs">
+                        <OnlineDot online={p.online} />
+                        {p.username}
+                      </span>
+                    )}
+
+                    {p.programSubmitted ? (
+                      <span className="text-[7px] font-bold uppercase text-verdigris-light">
+                        Ready
+                      </span>
+                    ) : null}
+
+                    <div className="flex gap-0.5">
+                      {Array.from({ length: REGISTER_COUNT }).map((_, index) => {
+                        const registerCard = p.register?.[index]?.registerCard ?? null;
+
+                        return (
+                          <div
+                            key={index}
+                            className={`flex h-7 w-5 items-center justify-center rounded border border-steel-dark bg-iron text-[7px] font-bold leading-tight text-bone${
+                              activeRegisterIndex === index ? 'ring-1 ring-verdigris' : ''
+                            }`}
+                          >
+                            {registerCard ? <CardInfo card={registerCard} /> : ''}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
           </div>
 
           <div className="min-h-0 flex-1">{extraPanel}</div>
