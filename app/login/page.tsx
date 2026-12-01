@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getErrorMessage } from '@/lib/api/client';
-import { login } from '@/lib/api/login';
+import { login, signUp } from '@/lib/api/login';
 import { buttonClassName, inputClassName, panelClassName } from '@/lib/styles';
 import { passwordError, saveToken, saveUsername, usernameError } from '@/lib/username';
 
@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
 
   async function signIn() {
     setError(null);
@@ -32,19 +33,21 @@ export default function LoginPage() {
     }
 
     try {
-      const result = await login({ username, password });
+      const result = isSignUp
+        ? await signUp({ username, password })
+        : await login({ username, password });
       saveUsername(result.username);
       saveToken(result.token);
       router.push('/main-menu');
     } catch (loginError) {
-      setError(getErrorMessage(loginError, 'Login failed'));
+      setError(getErrorMessage(loginError, isSignUp ? 'Sign up failed' : 'Login failed'));
       setIsSubmitting(false);
     }
   }
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center p-6">
-      <h1 className="mb-6 text-center text-3xl font-bold">Login</h1>
+      <h1 className="mb-6 text-center text-3xl font-bold">{isSignUp ? 'Sign up' : 'Login'}</h1>
 
       <div className={`${panelClassName} w-full`}>
         <form
@@ -94,9 +97,20 @@ export default function LoginPage() {
           ) : null}
 
           <button className={buttonClassName} disabled={isSubmitting} type="submit">
-            {isSubmitting ? 'Logging in...' : 'Login'}
+            {isSubmitting ? 'Please wait...' : isSignUp ? 'Sign up' : 'Login'}
           </button>
         </form>
+
+        <button
+          className="mt-2 block underline"
+          onClick={() => {
+            setIsSignUp(!isSignUp);
+            setError(null);
+          }}
+          type="button"
+        >
+          {isSignUp ? 'Already have an account? Log in' : 'No account yet? Sign up'}
+        </button>
       </div>
     </main>
   );
