@@ -58,6 +58,9 @@
   /* Online/offline status dots */
   --color-online: #22c55e;
   --color-offline: #ef4444;
+
+  --color-upgrade-permanent: #e0a82e;
+  --color-upgrade-temporary: #e5484d;
 }
 
 html,
@@ -108,6 +111,9 @@ html.dyslexic-mode {
   --color-robot-blue-bg: #003959;
   --color-robot-purple-bg: #663c54;
   --color-robot-pink-bg: #787221;
+
+  --color-upgrade-permanent: #f0e442;
+  --color-upgrade-temporary: #56b4e9;
 }
 
 /* Active states also get an outline, so they do not rely on color alone. */
