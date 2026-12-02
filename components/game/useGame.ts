@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { getErrorMessage } from '@/lib/api/client';
+import { ApiError, getErrorMessage } from '@/lib/api/client';
 import {
   buyUpgrade,
+  checkGameExists,
   makeChoice,
   skipUpgrade,
   startKickVote,
@@ -37,6 +38,7 @@ import {
 } from './hudPlayers';
 
 const NO_LASERS: LaserBeat[] = [];
+const GAME_CHECK_INTERVAL_MS = 5000;
 type PlaybackBatch = { board: Board; lasers: LaserBeat[] };
 
 /**
@@ -50,7 +52,9 @@ export function useGame() {
     typeof window === 'undefined' ? null : getUsername(),
   );
   const gameId = useSearchParams().get('game');
-  const playerState = usePlayerState(gameId, username);
+  const { state: playerState, reconnecting } = usePlayerState(gameId, username);
+  const [gameMissing, setGameMissing] = useState(false);
+  const gameGone = !gameId || gameMissing;
   const { players: presence, vote } = usePresence(gameId, username);
 
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +88,27 @@ export function useGame() {
       router.replace('/login');
     }
   }, [router, username]);
+
+  // Check on load, and every few seconds while reconnecting: the game may be
+  // gone, or a restarted server may have forgotten our session (the 401 then
+  // sends us to login). A network error just means the server is still down.
+  useEffect(() => {
+    if (!gameId) {
+      return;
+    }
+    const check = () =>
+      checkGameExists(gameId).catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 404) {
+          setGameMissing(true);
+        }
+      });
+    check();
+    if (!reconnecting) {
+      return;
+    }
+    const timer = setInterval(check, GAME_CHECK_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [gameId, reconnecting]);
 
   useEffect(() => {
     if (!isWaiting) {
@@ -402,6 +427,8 @@ export function useGame() {
     router,
     username,
     gameId,
+    gameGone,
+    reconnecting,
     playerState,
     player,
     displayState,
