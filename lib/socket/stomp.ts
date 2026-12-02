@@ -73,7 +73,7 @@ export function connectStomp(
   function resetSilenceTimer() {
     clearTimeout(silenceTimer);
     silenceTimer = setTimeout(dropped, SILENCE_LIMIT_MS);
-  };
+  }
 
   // The server forgets a closed connection's subscriptions, so drop ours too;
   // onConnect subscribes again once the new connection is up.
@@ -94,7 +94,7 @@ export function connectStomp(
     onConnectedChange?.(false);
     retryTimer = setTimeout(open, retryDelay);
     retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY_MS);
-  };
+  }
 
   function open() {
     socket = new WebSocket(SOCKET_URL);
