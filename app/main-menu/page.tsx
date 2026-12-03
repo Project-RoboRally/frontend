@@ -3,7 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getErrorMessage } from '@/lib/api/client';
-import { createLobby, getLobbies, getLobby, joinLobby, leaveLobby } from '@/lib/api/lobby';
+import {
+  createLobby,
+  getLobbies,
+  getLobby,
+  joinLobby,
+  leaveLobby,
+  MAX_PLAYERS,
+} from '@/lib/api/lobby';
 import { logout } from '@/lib/api/login';
 import { buttonClassName, inputClassName } from '@/lib/styles';
 import { clearSession, getUsername } from '@/lib/username';
@@ -199,6 +206,7 @@ export default function MainMenuPage() {
         </p>
       )}
 
+      {/* --- Top side (My Games) --- */}
       <section className="mb-8 border-2 border-white p-4">
         <h2 className="mb-3 text-xl font-bold">My Games</h2>
 
@@ -264,7 +272,9 @@ export default function MainMenuPage() {
         )}
       </section>
 
+      {/* --- Bottom side (Lobby creation + list) --- */}
       <div className="grid gap-8 md:grid-cols-2">
+        {/* –_ Left side _- */}
         <section className="flex flex-col items-center gap-4">
           <input
             aria-label="Lobby name"
@@ -274,14 +284,26 @@ export default function MainMenuPage() {
             type="text"
             value={lobbyName}
           />
-          <button
-            className={buttonClassName}
-            disabled={busy}
-            onClick={() => void handleCreateLobby()}
-            type="button"
-          >
-            {isCreating ? 'Creating...' : 'Create Lobby'}
-          </button>
+
+          <section className="flex flex-row items-center gap-4">
+            <button
+              className={buttonClassName}
+              disabled={busy}
+              onClick={() => void handleCreateLobby()}
+              type="button"
+            >
+              {isCreating ? 'Creating...' : 'Create Lobby'}
+            </button>
+
+            <button
+              className={buttonClassName}
+              disabled={busy}
+              onClick={() => router.push('/tutorial')}
+              type="button"
+            >
+              Tutorial
+            </button>
+          </section>
 
           <button
             className={buttonClassName}
@@ -293,6 +315,7 @@ export default function MainMenuPage() {
           </button>
         </section>
 
+        {/* –_ Right side _- */}
         <section className="border-2 border-white p-4">
           <input
             aria-label="Search available lobbies"
@@ -307,18 +330,24 @@ export default function MainMenuPage() {
             <p className="mt-3">No matching lobbies.</p>
           ) : (
             <ul className="mt-3 h-48 space-y-2 overflow-y-auto pr-2">
-              {availableLobbies.map((lobby) => (
-                <li key={lobby.id}>
-                  <button
-                    className={`${buttonClassName} w-full px-4 py-3 text-left`}
-                    disabled={busy}
-                    onClick={() => void handleOpenLobby(lobby.id)}
-                    type="button"
-                  >
-                    {lobby.name}
-                  </button>
-                </li>
-              ))}
+              {availableLobbies.map((lobby) => {
+                const playerCount = (lobby.users ?? []).length;
+                const limit = lobby.userAmountAllowed ?? MAX_PLAYERS;
+                // The backend refuses to add anyone to a full lobby.
+                const full = playerCount >= limit;
+                return (
+                  <li key={lobby.id}>
+                    <button
+                      className={`${buttonClassName} w-full px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-50`}
+                      disabled={busy || full}
+                      onClick={() => void handleOpenLobby(lobby.id)}
+                      type="button"
+                    >
+                      {lobby.name} ({playerCount}/{limit}){full ? ' - Full' : ''}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

@@ -8,6 +8,10 @@ export function login(body: LoginRequest) {
   return apiPost<LoginResponse>('/api/login', body);
 }
 
+export function signUp(body: LoginRequest) {
+  return apiPost<LoginResponse>('/api/register', body);
+}
+
 export async function hasActiveSession() {
   try {
     await apiGet<LoginResponse>(`/api/session`);
