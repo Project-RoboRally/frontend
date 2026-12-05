@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 import {
   DEFAULT_SETTINGS,
@@ -29,7 +29,7 @@ const FONTS: { value: FontPreference; label: string }[] = [
 
 const COLOR_SCHEMES: { value: ColorScheme; label: string }[] = [
   { value: 'industrial', label: 'Industrial' },
-  { value: 'high-contrast', label: 'High Contrast' },
+  { value: 'colorblind', label: 'Colorblind High-Contrast' },
   { value: 'blueprint', label: 'Blueprint' },
 ];
 
@@ -41,7 +41,6 @@ interface SettingsModalProps {
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const [helpOpen, setHelpOpen] = useState(false);
   const settings = useSyncExternalStore(subscribe, getSettings, () => DEFAULT_SETTINGS);
   const { playbackStatus, requestPlayback } = useBackgroundMusic();
 
@@ -216,43 +215,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             <p role="alert" className="mt-4 text-sm text-bone/80">
               Background music could not be played. Try again after checking the audio file.
             </p>
-          )}
-        </section>
-
-        <section
-          aria-labelledby="settings-help-title"
-          className="rounded border border-steel-dark p-4"
-        >
-          <h3 id="settings-help-title" className="mb-3 text-lg font-bold text-cobber-light">
-            Help
-          </h3>
-          <button
-            type="button"
-            aria-expanded={helpOpen}
-            aria-controls="settings-how-to-play"
-            onClick={() => setHelpOpen((isOpen) => !isOpen)}
-            className={`${buttonClassName} w-full text-left`}
-          >
-            How to Play
-          </button>
-          {helpOpen && (
-            <div
-              id="settings-how-to-play"
-              role="region"
-              aria-labelledby="settings-help-title"
-              className="mt-3 rounded border border-steel-dark bg-black/20 p-4 text-left text-sm"
-            >
-              <p>Program your robot’s turn by placing cards into its five registers.</p>
-              <ol className="mt-3 list-inside list-decimal space-y-2">
-                <li>During Programming, choose cards and arrange them in register order.</li>
-                <li>
-                  Submit your program. When players are ready, the registers resolve in order.
-                </li>
-                <li>
-                  Follow prompts for choices or upgrades, and race your robot to the checkpoints.
-                </li>
-              </ol>
-            </div>
           )}
         </section>
       </div>

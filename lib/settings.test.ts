@@ -1,6 +1,10 @@
 // Tests display preference defaults, migration, persistence, and validation.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const bootstrapScript = readFileSync('public/settings-bootstrap.js', 'utf8');
 
 function installBrowser(storage: Record<string, string> = {}) {
   const values = new Map(Object.entries(storage));
@@ -62,7 +66,7 @@ describe('display settings', () => {
 
     expect(getSettings()).toEqual({
       font: 'open-dyslexic',
-      colorScheme: 'high-contrast',
+      colorScheme: 'colorblind',
       musicMuted: true,
       musicVolume: 0.5,
     });
@@ -86,6 +90,56 @@ describe('display settings', () => {
       fontFamily: 'geist-mono',
       colorScheme: 'blueprint',
     });
+  });
+
+  it('applies and persists mutually exclusive color schemes', async () => {
+    const browser = installBrowser();
+    const { getSettings, setSettings, SETTINGS_STORAGE_KEY } = await import('./settings');
+
+    setSettings({ colorScheme: 'colorblind' });
+    expect(getSettings().colorScheme).toBe('colorblind');
+    expect(JSON.parse(browser.values.get(SETTINGS_STORAGE_KEY)!).colorScheme).toBe('colorblind');
+    expect(browser.root.dataset.colorScheme).toBe('colorblind');
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith('colorblind-mode', true);
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith('blueprint-mode', false);
+
+    browser.root.classList.toggle.mockClear();
+    setSettings({ colorScheme: 'blueprint' });
+    expect(JSON.parse(browser.values.get(SETTINGS_STORAGE_KEY)!).colorScheme).toBe('blueprint');
+    expect(browser.root.dataset.colorScheme).toBe('blueprint');
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith('colorblind-mode', false);
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith('blueprint-mode', true);
+
+    browser.root.classList.toggle.mockClear();
+    setSettings({ colorScheme: 'industrial' });
+    expect(browser.root.dataset.colorScheme).toBe('industrial');
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith('colorblind-mode', false);
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith('blueprint-mode', false);
+  });
+
+  it.each<Record<string, string>>([
+    { 'roborally.settings': '{"font":"geist-mono","colorScheme":"colorblind"}' },
+    { 'roborally.settings': '{"font":"open-dyslexic","colorScheme":"high-contrast"}' },
+    { 'roborally.settings': '{"colorScheme":"blueprint"}' },
+    { 'roborally.settings': '{"colorScheme":"industrial"}' },
+    { 'dyslexic-font': 'true', 'colorblind-mode': 'true' },
+    { 'roborally.settings': '{"font":"invalid","colorScheme":"invalid"}' },
+    { 'roborally.settings': '{invalid', 'colorblind-mode': 'true' },
+  ])('matches loaded display settings before first paint: %o', async (storage) => {
+    const browser = installBrowser(storage);
+    const { getSettings } = await import('./settings');
+    const consoleStub = { warn: vi.fn() };
+
+    runInNewContext(bootstrapScript, { document, localStorage: window.localStorage, console: consoleStub });
+
+    const settings = getSettings();
+    expect(browser.root.dataset).toEqual({
+      fontFamily: settings.font,
+      colorScheme: settings.colorScheme,
+    });
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith('dyslexic-mode', settings.font === 'open-dyslexic');
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith('colorblind-mode', settings.colorScheme === 'colorblind');
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith('blueprint-mode', settings.colorScheme === 'blueprint');
   });
 
   it('prefers the new settings key over legacy values and applies saved values immediately', async () => {

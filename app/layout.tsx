@@ -4,7 +4,6 @@ import { BackgroundMusicProvider } from '@/components/BackgroundMusicProvider';
 import { SettingsButton } from '@/components/SettingsButton';
 import { SettingsProvider } from '@/components/SettingsProvider';
 import SessionGuard from '@/components/SessionGuard';
-import { SETTINGS_BOOT_SCRIPT } from '@/lib/settings';
 import './globals.css';
 
 // Root document layout with global fonts, session guard, and application providers.
@@ -36,7 +35,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SETTINGS_BOOT_SCRIPT }} />
+        {/* This script must run before the first paint to avoid flashing the default theme. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/settings-bootstrap.js" />
       </head>
       <body className="min-h-full flex flex-col">
         <BackgroundMusicProvider>

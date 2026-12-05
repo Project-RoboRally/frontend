@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /**
- * Global Tailwind theme tokens and shared application styles.
+ * CSS Tailwind code
  *
  * @author Kerem, Anton, Katarina, Caroline
  */
@@ -128,7 +128,7 @@ html.dyslexic-mode {
   outline-offset: 2px;
 }
 
-html[data-color-scheme='blueprint'] {
+.blueprint-mode {
   --background: #111c28;
   --foreground: #e4f2ff;
   --color-cobber: #087e9b;
@@ -142,6 +142,8 @@ html[data-color-scheme='blueprint'] {
   --color-charcoal: #1c2936;
   --color-iron: #35485a;
   --color-bone: #e4f2ff;
+}
+
 /* A laser shot holds bright, then drops out */
 @keyframes laser-fire {
   0% {

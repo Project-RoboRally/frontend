@@ -5,7 +5,7 @@
  */
 
 export type FontPreference = 'geist-sans' | 'geist-mono' | 'open-dyslexic';
-export type ColorScheme = 'industrial' | 'high-contrast' | 'blueprint';
+export type ColorScheme = 'industrial' | 'colorblind' | 'blueprint';
 
 export type DisplaySettings = {
   font: FontPreference;
@@ -36,7 +36,7 @@ export function isFontPreference(value: string): value is FontPreference {
 }
 
 export function isColorScheme(value: string): value is ColorScheme {
-  return value === 'industrial' || value === 'high-contrast' || value === 'blueprint';
+  return value === 'industrial' || value === 'colorblind' || value === 'blueprint';
 }
 
 /** Use the previous accessibility preferences only when the shared key is missing. */
@@ -49,7 +49,7 @@ export function parseStoredSettings(
       ...DEFAULT_SETTINGS,
       font: legacy.dyslexicFont === 'true' ? 'open-dyslexic' : DEFAULT_SETTINGS.font,
       colorScheme:
-        legacy.colorblindMode === 'true' ? 'high-contrast' : DEFAULT_SETTINGS.colorScheme,
+        legacy.colorblindMode === 'true' ? 'colorblind' : DEFAULT_SETTINGS.colorScheme,
     };
   }
 
@@ -80,9 +80,11 @@ export function parseStoredSettings(
         ? saved.font
         : DEFAULT_SETTINGS.font,
     colorScheme:
-      typeof saved.colorScheme === 'string' && isColorScheme(saved.colorScheme)
-        ? saved.colorScheme
-        : DEFAULT_SETTINGS.colorScheme,
+      saved.colorScheme === 'high-contrast'
+        ? 'colorblind'
+        : typeof saved.colorScheme === 'string' && isColorScheme(saved.colorScheme)
+          ? saved.colorScheme
+          : DEFAULT_SETTINGS.colorScheme,
   };
 }
 
@@ -116,17 +118,9 @@ export function applyToDocument(settings: DisplaySettings) {
   root.dataset.fontFamily = settings.font;
   root.dataset.colorScheme = settings.colorScheme;
   root.classList.toggle('dyslexic-mode', settings.font === 'open-dyslexic');
-  root.classList.toggle('colorblind-mode', settings.colorScheme === 'high-contrast');
+  root.classList.toggle('colorblind-mode', settings.colorScheme === 'colorblind');
+  root.classList.toggle('blueprint-mode', settings.colorScheme === 'blueprint');
 }
-
-/** Apply saved preferences before first paint, falling back to the previous accessibility keys. */
-export const SETTINGS_BOOT_SCRIPT = `try{var r=document.documentElement,s=localStorage.getItem(${JSON.stringify(
-  SETTINGS_STORAGE_KEY,
-)}),v=s===null?null:JSON.parse(s),f=v&&['geist-sans','geist-mono','open-dyslexic'].includes(v.font)?v.font:(s===null&&localStorage.getItem(${JSON.stringify(
-  LEGACY_FONT_KEY,
-)} )==='true'?'open-dyslexic':'geist-sans'),c=v&&['industrial','high-contrast','blueprint'].includes(v.colorScheme)?v.colorScheme:(s===null&&localStorage.getItem(${JSON.stringify(
-  LEGACY_COLOR_SCHEME_KEY,
-)} )==='true'?'high-contrast':'industrial');r.dataset.fontFamily=f;r.dataset.colorScheme=c;r.classList.toggle('dyslexic-mode',f==='open-dyslexic');r.classList.toggle('colorblind-mode',c==='high-contrast')}catch(e){}`;
 
 const listeners = new Set<() => void>();
 let current: AppSettings | null = null;
