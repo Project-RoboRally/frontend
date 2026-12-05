@@ -1,7 +1,7 @@
 /* Runs before the first paint. Keep display preference validation in sync with lib/settings.ts.
  *
  * @author Anton
- */ 
+ */
 (() => {
   let raw;
   try {

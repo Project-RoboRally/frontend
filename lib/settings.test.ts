@@ -130,16 +130,29 @@ describe('display settings', () => {
     const { getSettings } = await import('./settings');
     const consoleStub = { warn: vi.fn() };
 
-    runInNewContext(bootstrapScript, { document, localStorage: window.localStorage, console: consoleStub });
+    runInNewContext(bootstrapScript, {
+      document,
+      localStorage: window.localStorage,
+      console: consoleStub,
+    });
 
     const settings = getSettings();
     expect(browser.root.dataset).toEqual({
       fontFamily: settings.font,
       colorScheme: settings.colorScheme,
     });
-    expect(browser.root.classList.toggle).toHaveBeenCalledWith('dyslexic-mode', settings.font === 'open-dyslexic');
-    expect(browser.root.classList.toggle).toHaveBeenCalledWith('colorblind-mode', settings.colorScheme === 'colorblind');
-    expect(browser.root.classList.toggle).toHaveBeenCalledWith('blueprint-mode', settings.colorScheme === 'blueprint');
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith(
+      'dyslexic-mode',
+      settings.font === 'open-dyslexic',
+    );
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith(
+      'colorblind-mode',
+      settings.colorScheme === 'colorblind',
+    );
+    expect(browser.root.classList.toggle).toHaveBeenCalledWith(
+      'blueprint-mode',
+      settings.colorScheme === 'blueprint',
+    );
   });
 
   it('prefers the new settings key over legacy values and applies saved values immediately', async () => {

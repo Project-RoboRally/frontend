@@ -48,8 +48,7 @@ export function parseStoredSettings(
     return {
       ...DEFAULT_SETTINGS,
       font: legacy.dyslexicFont === 'true' ? 'open-dyslexic' : DEFAULT_SETTINGS.font,
-      colorScheme:
-        legacy.colorblindMode === 'true' ? 'colorblind' : DEFAULT_SETTINGS.colorScheme,
+      colorScheme: legacy.colorblindMode === 'true' ? 'colorblind' : DEFAULT_SETTINGS.colorScheme,
     };
   }
 
