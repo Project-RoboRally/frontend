@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 
 import Game from '@/components/Game';
 import { GameOverlays } from '@/components/game/GameOverlays';
+import { HandTray } from '@/components/game/HandTray';
 import { PhasePanel } from '@/components/game/PhasePanel';
 import { useGame } from '@/components/game/useGame';
 import HUD from '@/components/HUD';
@@ -70,6 +71,21 @@ function GameBoard() {
             />
           }
           gameState={game.displayState}
+          hand={
+            game.handOpen ? (
+              <HandTray
+                availableHand={game.availableHand}
+                discardCount={game.playerState?.playerMat?.discardPile.length ?? 0}
+                drawPileSize={game.playerState?.playerMat?.drawPileSize ?? 0}
+                onClose={() => {
+                  game.setHandOpen(false);
+                  game.setSelectedCardId(null);
+                }}
+                onSelectCard={game.setSelectedCardId}
+                selectedCardId={game.selectedCardId}
+              />
+            ) : null
+          }
           locked={game.locked}
           onHandOpen={() => game.setHandOpen((open) => !open)}
           onPlaceCard={game.placeCard}
@@ -93,25 +109,15 @@ function GameBoard() {
       </div>
 
       <GameOverlays
-        availableHand={game.availableHand}
         choice={game.choice}
-        discardCount={game.playerState?.playerMat?.discardPile.length ?? 0}
-        drawPileSize={game.playerState?.playerMat?.drawPileSize ?? 0}
         finished={game.finished}
-        handOpen={game.handOpen}
         isChoosing={game.isChoosing}
         isVoting={game.isVoting}
         kickConfirm={game.kickConfirm}
         onChoose={(option) => void game.handleChoose(option)}
-        onCloseHand={() => {
-          game.setHandOpen(false);
-          game.setSelectedCardId(null);
-        }}
         onKickBallot={(yes) => void game.handleKickBallot(yes)}
         onKickCancel={() => game.setKickConfirm(null)}
         onKickConfirm={() => void game.handleStartKickVote()}
-        onSelectCard={game.setSelectedCardId}
-        selectedCardId={game.selectedCardId}
         showingActivation={game.showingActivation}
         username={game.username}
         vote={game.vote}
