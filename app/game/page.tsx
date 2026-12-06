@@ -29,30 +29,7 @@ function GameBoard() {
     return null;
   }
 
-  if (game.showWinner) {
-    const winner = game.playerState?.winnerUsername;
-    return (
-      <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-6 text-center">
-        <section className="w-full rounded-xl border-2 border-steel-dark bg-charcoal p-10">
-          <h1 className="text-4xl font-bold">Game Over</h1>
-          <p className="mt-4 text-xl" role="status">
-            {winner === game.username
-              ? 'You win!'
-              : winner
-                ? `${winner} wins!`
-                : 'The match has ended.'}
-          </p>
-          <button
-            className={`${buttonClassName} mt-8`}
-            onClick={() => game.router.replace('/main-menu')}
-            type="button"
-          >
-            Back to Main Menu
-          </button>
-        </section>
-      </main>
-    );
-  }
+  const winner = game.playerState?.winnerUsername;
 
   return (
     <main className="mx-auto flex h-dvh max-h-dvh w-full max-w-7xl flex-col overflow-hidden p-3 text-center">
@@ -139,6 +116,28 @@ function GameBoard() {
         username={game.username}
         vote={game.vote}
       />
+
+      {game.showWinner ? (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 p-6">
+          <section className="w-full max-w-md rounded-xl border-2 border-steel-dark bg-charcoal/90 p-8 shadow-2xl">
+            <h2 className="text-4xl font-bold">Game Over</h2>
+            <p className="mt-4 text-xl" role="status">
+              {winner === game.username
+                ? 'You win!'
+                : winner
+                  ? `${winner} wins!`
+                  : 'The match has ended.'}
+            </p>
+            <button
+              className={`${buttonClassName} mt-8`}
+              onClick={() => game.router.replace('/main-menu')}
+              type="button"
+            >
+              Back to Main Menu
+            </button>
+          </section>
+        </div>
+      ) : null}
     </main>
   );
 }
