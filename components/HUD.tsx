@@ -55,6 +55,7 @@ export default function HUD({
   discardCount,
   activeRegisterIndex,
   extraPanel,
+  hand,
   offlineNotice,
   onKickVote,
 }: {
@@ -74,10 +75,10 @@ export default function HUD({
   discardCount: number;
   activeRegisterIndex: number | null;
   extraPanel?: ReactNode;
+  hand?: ReactNode;
   offlineNotice?: string | null;
   onKickVote?: (username: string) => void;
 }) {
-  // Keep deck + registers above the hand backdrop so cards can be placed.
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const registerClick = (index: number) => {
@@ -107,11 +108,7 @@ export default function HUD({
   const temporaryUpgrades = upgrades.filter((type) => kindOf(type) === 'TEMPORARY');
 
   return (
-    <section
-      className={`flex h-full min-h-0 w-full flex-col rounded-xl border-2 border-cobber-dark bg-iron p-2 shadow-2xl shadow-black/50 sm:p-3 ${
-        placingCard ? 'overflow-visible' : 'overflow-hidden'
-      }`}
-    >
+    <section className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border-2 border-cobber-dark bg-iron p-2 shadow-2xl shadow-black/50 sm:p-3">
       <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_240px] gap-2 sm:gap-3 lg:grid-cols-[minmax(0,1fr)_270px]">
         {/* --- Left side (board + registers) --- */}
         <div className="flex min-h-0 min-w-0 flex-col gap-2">
@@ -131,11 +128,12 @@ export default function HUD({
             </div>
           </div>
 
-          {/* Programming bar - above hand modal while placing so drag-drop hits */}
+          {/* Hand tray sits between board and registers so the board stays visible */}
+          {hand}
+
+          {/* Programming bar */}
           <div
-            className={`flex z-1 shrink-0 flex-col gap-1 rounded-md border-2 bg-charcoal p-4 ${
-              placingCard ? 'relative z-[60]' : ''
-            }`}
+            className="flex shrink-0 flex-col gap-1 rounded-md border-2 bg-charcoal p-4"
             style={{ borderColor: playerColorHex }}
           >
             <div className="flex items-center gap-3 sm:gap-4">

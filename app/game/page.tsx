@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 
 import Game from '@/components/Game';
 import { GameOverlays } from '@/components/game/GameOverlays';
+import { HandTray } from '@/components/game/HandTray';
 import { PhasePanel } from '@/components/game/PhasePanel';
 import { useGame } from '@/components/game/useGame';
 import HUD from '@/components/HUD';
@@ -29,30 +30,7 @@ function GameBoard() {
     return null;
   }
 
-  if (game.showWinner) {
-    const winner = game.playerState?.winnerUsername;
-    return (
-      <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-6 text-center">
-        <section className="w-full rounded-xl border-2 border-steel-dark bg-charcoal p-10">
-          <h1 className="text-4xl font-bold">Game Over</h1>
-          <p className="mt-4 text-xl" role="status">
-            {winner === game.username
-              ? 'You win!'
-              : winner
-                ? `${winner} wins!`
-                : 'The match has ended.'}
-          </p>
-          <button
-            className={`${buttonClassName} mt-8`}
-            onClick={() => game.router.replace('/main-menu')}
-            type="button"
-          >
-            Back to Main Menu
-          </button>
-        </section>
-      </main>
-    );
-  }
+  const winner = game.playerState?.winnerUsername;
 
   return (
     <main className="mx-auto flex h-dvh max-h-dvh w-full max-w-7xl flex-col overflow-hidden p-3 text-center">
@@ -93,6 +71,21 @@ function GameBoard() {
             />
           }
           gameState={game.displayState}
+          hand={
+            game.handOpen ? (
+              <HandTray
+                availableHand={game.availableHand}
+                discardCount={game.playerState?.playerMat?.discardPile.length ?? 0}
+                drawPileSize={game.playerState?.playerMat?.drawPileSize ?? 0}
+                onClose={() => {
+                  game.setHandOpen(false);
+                  game.setSelectedCardId(null);
+                }}
+                onSelectCard={game.setSelectedCardId}
+                selectedCardId={game.selectedCardId}
+              />
+            ) : null
+          }
           locked={game.locked}
           onHandOpen={() => game.setHandOpen((open) => !open)}
           onPlaceCard={game.placeCard}
@@ -116,29 +109,41 @@ function GameBoard() {
       </div>
 
       <GameOverlays
-        availableHand={game.availableHand}
         choice={game.choice}
-        discardCount={game.playerState?.playerMat?.discardPile.length ?? 0}
-        drawPileSize={game.playerState?.playerMat?.drawPileSize ?? 0}
         finished={game.finished}
-        handOpen={game.handOpen}
         isChoosing={game.isChoosing}
         isVoting={game.isVoting}
         kickConfirm={game.kickConfirm}
         onChoose={(option) => void game.handleChoose(option)}
-        onCloseHand={() => {
-          game.setHandOpen(false);
-          game.setSelectedCardId(null);
-        }}
         onKickBallot={(yes) => void game.handleKickBallot(yes)}
         onKickCancel={() => game.setKickConfirm(null)}
         onKickConfirm={() => void game.handleStartKickVote()}
-        onSelectCard={game.setSelectedCardId}
-        selectedCardId={game.selectedCardId}
         showingActivation={game.showingActivation}
         username={game.username}
         vote={game.vote}
       />
+
+      {game.showWinner ? (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 p-6">
+          <section className="w-full max-w-md rounded-xl border-2 border-steel-dark bg-charcoal/90 p-8 shadow-2xl">
+            <h2 className="text-4xl font-bold">Game Over</h2>
+            <p className="mt-4 text-xl" role="status">
+              {winner === game.username
+                ? 'You win!'
+                : winner
+                  ? `${winner} wins!`
+                  : 'The match has ended.'}
+            </p>
+            <button
+              className={`${buttonClassName} mt-8`}
+              onClick={() => game.router.replace('/main-menu')}
+              type="button"
+            >
+              Back to Main Menu
+            </button>
+          </section>
+        </div>
+      ) : null}
     </main>
   );
 }
