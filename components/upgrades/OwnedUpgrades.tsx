@@ -88,7 +88,9 @@ export function UpgradeSlots({
     <div
       className={`flex min-w-0 flex-col gap-1 overflow-hidden rounded-md border-2 px-1.5 pb-1.5 pt-1 ${c.box}`}
     >
-      <div className={`flex justify-between gap-1 whitespace-nowrap text-[10px] font-bold ${c.text}`}>
+      <div
+        className={`flex justify-between gap-1 whitespace-nowrap text-[10px] font-bold ${c.text}`}
+      >
         <span>{c.label}</span>
         <span>
           {upgrades.length}/{SLOTS}
