@@ -152,8 +152,8 @@ export default function HUD({
               <div className="h-15 w-px shrink-0 bg-steel-dark" />
 
               {/* Registers */}
-              <div className="flex shrink-0 flex-col gap-1" aria-label="Registers">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold text-bone/70">
+              <div className="flex min-w-0 flex-col gap-1" aria-label="Registers">
+                <div className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-[10px] font-bold text-bone/70">
                   {robotModel ? (
                     <Image
                       alt=""
@@ -187,7 +187,7 @@ export default function HUD({
                         setSelectedIndex(null);
                       }}
                       key={register.registerNumber}
-                      className={`relative flex h-[76px] w-[56px] shrink-0 cursor-pointer items-center justify-center rounded-md border-2 text-xs font-bold text-bone shadow-md shadow-black/30 transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                      className={`relative flex h-[76px] w-[56px] min-w-0 shrink cursor-pointer overflow-hidden items-center justify-center rounded-md border-2 text-xs font-bold text-bone shadow-md shadow-black/30 transition disabled:cursor-not-allowed disabled:opacity-50 ${
                         selectedIndex === index || activeRegisterIndex === index
                           ? selectedClassName
                           : 'border-steel-dark bg-iron hover:border-cobber-light'
@@ -210,7 +210,7 @@ export default function HUD({
               <div className="mx-1 h-15 w-px shrink-0 bg-steel-dark" />
 
               {/* Upgrades: two labeled groups, deliberately not shaped like cards */}
-              <div className="flex shrink-0 items-end gap-2">
+              <div className="flex min-w-0 items-end gap-2">
                 <UpgradeSlots kind="PERMANENT" upgrades={permanentUpgrades} />
                 <UpgradeSlots kind="TEMPORARY" upgrades={temporaryUpgrades} />
               </div>
@@ -323,7 +323,7 @@ export default function HUD({
               })}
           </div>
 
-          <div className="min-h-0 flex-1">{extraPanel}</div>
+          <div className="flex-1">{extraPanel}</div>
 
           <button
             type="button"

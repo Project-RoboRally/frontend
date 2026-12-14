@@ -71,7 +71,7 @@ const COLORS = {
   },
 } as const;
 
-const slotSize = 'h-[52px] w-[70px] rounded-md border-2';
+const slotSize = 'h-[52px] w-[70px] min-w-0 shrink rounded-md border-2';
 const SLOTS = 3;
 
 export function UpgradeSlots({
@@ -85,8 +85,10 @@ export function UpgradeSlots({
 
   return (
     // The box around the whole type
-    <div className={`flex shrink-0 flex-col gap-1 rounded-md border-2 px-1.5 pb-1.5 pt-1 ${c.box}`}>
-      <div className={`flex justify-between text-[10px] font-bold ${c.text}`}>
+    <div
+      className={`flex min-w-0 flex-col gap-1 overflow-hidden rounded-md border-2 px-1.5 pb-1.5 pt-1 ${c.box}`}
+    >
+      <div className={`flex justify-between gap-1 whitespace-nowrap text-[10px] font-bold ${c.text}`}>
         <span>{c.label}</span>
         <span>
           {upgrades.length}/{SLOTS}
