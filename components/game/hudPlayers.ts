@@ -1,4 +1,4 @@
-import { cardFromInstruction, REGISTER_COUNT } from '@/lib/programCards';
+import { cardFromInstruction, REGISTER_COUNT } from '../../lib/programCards';
 import type { Board, BoardRobot } from '@/types/board';
 import type { ProgrammingCard } from '@/types/cards';
 import type { GameState } from '@/types/gameState';
@@ -12,7 +12,7 @@ import type { Robot, RobotModel, RobotPosition } from '@/types/robot';
 /**
  * Maps websocket state onto the Player objects and registers the HUD shows.
  *
- * @author Caroline, Katarina, Kerem, Elias, Sebastian
+ * @author Caroline, Katarina, Kerem, Elias, Sebastian, Matthias
  */
 
 export function robotModelFromColor(color: PlayerColor | undefined): RobotModel {
@@ -20,11 +20,14 @@ export function robotModelFromColor(color: PlayerColor | undefined): RobotModel 
 }
 
 /** Builds the five registers, asking cardAt for the card (if any) in each slot. */
-function buildRegisters(cardAt: (index: number) => ProgrammingCard | null): Register[] {
+function buildRegisters(
+  cardAt: (index: number) => ProgrammingCard | null,
+  revealedThrough = REGISTER_COUNT - 1,
+): Register[] {
   return Array.from({ length: REGISTER_COUNT }, (_, index) => ({
     registerNumber: (index + 1) as Register['registerNumber'],
-    registerRevealed: true,
-    registerCard: cardAt(index),
+    registerRevealed: index <= revealedThrough,
+    registerCard: index <= revealedThrough ? cardAt(index) : null,
   }));
 }
 
@@ -44,16 +47,6 @@ function registersFromMat(
   return buildRegisters((index) => {
     const card = matRegisters?.find((register) => register.index === index)?.card;
     return card ? cardFromInstruction(card.instruction, `mat-${index}`) : null;
-  });
-}
-
-function registersFromProgram(
-  program: ({ instruction: string } | null)[] | undefined,
-  username: string,
-): Register[] {
-  return buildRegisters((index) => {
-    const card = program?.[index];
-    return card ? cardFromInstruction(card.instruction, `${username}-program-${index}`) : null;
   });
 }
 
@@ -116,19 +109,24 @@ export function othersAsHudPlayers(
   username: string,
   board: Board | null,
   players: GamePlayer[],
-  isActivationView: boolean,
+  revealedThrough: number,
+  useLiveProgram: boolean,
   presence: Record<string, PlayerPresence>,
 ): Player[] {
   return players
     .filter((gamePlayer) => gamePlayer.username !== username)
     .map((gamePlayer) => {
       const boardRobot = board?.robots?.find((robot) => robot.username === gamePlayer.username);
-      const fromProgram = registersFromProgram(gamePlayer.program, gamePlayer.username);
-      const programFilled = fromProgram.some((register) => register.registerCard !== null);
-      const otherRegisters =
-        isActivationView && programFilled
-          ? fromProgram
-          : registersFromPlayed(board, gamePlayer.username);
+      const played = registersFromPlayed(board, gamePlayer.username);
+      const otherRegisters = buildRegisters((index) => {
+        const programmed = useLiveProgram ? gamePlayer.program?.[index] : null;
+        return (
+          played[index].registerCard ??
+          (programmed
+            ? cardFromInstruction(programmed.instruction, `${gamePlayer.username}-program-${index}`)
+            : null)
+        );
+      }, revealedThrough);
       return {
         username: gamePlayer.username,
         robot: hudRobot(boardRobot, gamePlayer.checkpointsReached, gamePlayer.energy),
