@@ -16,6 +16,8 @@ export type LaserBeam = {
   direction: Direction;
   lines: number;
   hit: boolean;
+  origin?: { x: number; y: number };
+  endsAtBoundary?: boolean;
 };
 
 /** Fire a register's lasers once afterStep animation frames have played. */
@@ -118,10 +120,31 @@ export function laserBeams(
         (!rail &&
           (hasWall(elementsAt.get(key(x, y)), direction) || hasWall(next, OPPOSITE[direction])))
       ) {
+        const last = beams.at(-1);
+        if (last) {
+          last.endsAtBoundary = true;
+        } else if (next !== undefined) {
+          beams.push({
+            x,
+            y,
+            direction,
+            lines,
+            hit: false,
+            origin: { x, y },
+            endsAtBoundary: true,
+          });
+        }
         return beams;
       }
       const hit = robotAt.has(key(nextX, nextY));
-      beams.push({ x: nextX, y: nextY, direction, lines, hit });
+      beams.push({
+        x: nextX,
+        y: nextY,
+        direction,
+        lines,
+        hit,
+        origin: beams.length === 0 ? { x, y } : undefined,
+      });
       if (hit && !rail) {
         return beams;
       }

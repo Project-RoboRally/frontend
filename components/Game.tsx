@@ -18,11 +18,23 @@ import { labelForInstruction } from '@/lib/programCards';
 import { ACTION_MS } from '@/lib/registerPlayback';
 import { useRegisterPlayback } from './game/useRegisterPlayback';
 import Tile from './Tile';
-import type { Board, BoardElement, BoardRobot, Direction } from '@/types/board';
+import type { AnimationCue, Board, BoardElement, BoardRobot, Direction } from '@/types/board';
 
 const FALLBACK_SIZE = 12;
 const NO_LASERS: LaserBeat[] = [];
 const NO_SHOOTERS: Record<string, Shooter> = {};
+
+const ROBOT_EFFECT: Partial<Record<AnimationCue['type'], string>> = {
+  FALL: 'robot-fall',
+  REBOOT: 'robot-arrive',
+  TELEPORT: 'robot-arrive',
+};
+
+const ORIGIN_EFFECT: Partial<Record<AnimationCue['type'], string>> = {
+  TELEPORT: 'board-cue border-cyan-300 bg-cyan-300/30',
+  PUSH: 'board-cue border-amber bg-amber/30',
+  VIRUS: 'board-cue board-virus border-lime-300 bg-lime-300/30',
+};
 
 const STEP_DELTA: Record<Direction, [number, number]> = {
   NORTH: [0, -1],
@@ -70,7 +82,7 @@ function RobotSprite({ robot }: { robot: BoardRobot }) {
       alt={`${robot.username}'s robot`}
       width={40}
       height={40}
-      className="h-4/5 w-4/5 object-contain transition-transform duration-(--frame-duration) ease-linear"
+      className="h-4/5 w-4/5 object-contain transition-transform duration-(--frame-duration) ease-linear motion-reduce:transition-none"
       style={{ transform: `rotate(${angle}deg)` }}
     />
   );
@@ -91,22 +103,26 @@ function shotsOf(beams: LaserBeam[]): LaserShot[] {
   const shots: LaserShot[] = [];
   for (const beam of beams) {
     const [dx, dy] = STEP_DELTA[beam.direction];
+    const extension = beam.endsAtBoundary ? 0.5 : 0;
+    const toX = beam.x + dx * extension;
+    const toY = beam.y + dy * extension;
     const previous = shots.at(-1);
     const continues =
+      !beam.origin &&
       previous !== undefined &&
       previous.direction === beam.direction &&
       previous.lines === beam.lines &&
       previous.toX + dx === beam.x &&
       previous.toY + dy === beam.y;
     if (continues && previous) {
-      previous.toX = beam.x;
-      previous.toY = beam.y;
+      previous.toX = toX;
+      previous.toY = toY;
     } else {
       shots.push({
-        fromX: beam.x - dx,
-        fromY: beam.y - dy,
-        toX: beam.x,
-        toY: beam.y,
+        fromX: beam.origin?.x ?? beam.x - dx,
+        fromY: beam.origin?.y ?? beam.y - dy,
+        toX,
+        toY,
         direction: beam.direction,
         lines: beam.lines,
       });
@@ -180,9 +196,24 @@ export default function Game({
     frame,
     index: frameIndex,
   } = useRegisterPlayback(board, laserBeats, onAnimationComplete, onStepIndexChange);
-  const beams = frame?.laser && board ? laserBeams(board.spaces, robots, shooters) : [];
+  const cue = frame?.cue;
+  const firingRobots =
+    cue?.type === 'LASERS'
+      ? Object.fromEntries(
+          robots.map((robot) => [
+            robot.username,
+            {
+              upgrades: shooters[robot.username]?.upgrades ?? [],
+              rebooted: !cue.robots.includes(robot.username),
+            },
+          ]),
+        )
+      : shooters;
+  const beams = frame?.laser && board ? laserBeams(board.spaces, robots, firingRobots) : [];
   const shots = shotsOf(beams);
   const hitTiles = new Set(beams.filter((beam) => beam.hit).map((beam) => `${beam.x},${beam.y}`));
+  const originEffect = cue?.origin && ORIGIN_EFFECT[cue.type];
+  const virusOrigin = cue?.type === 'VIRUS' ? cue.origin : undefined;
 
   return (
     <div
@@ -235,34 +266,108 @@ export default function Game({
           ) : null}
 
           <div className="pointer-events-none absolute inset-0 z-20">
-            {robots.map((robot) => (
-              <div
-                key={robot.username}
-                className="absolute flex items-center justify-center rounded-full transition-[left,top] duration-(--frame-duration) ease-linear"
+            {cue?.origin && originEffect && (
+              <span
+                key={`origin-${frameIndex}`}
+                aria-hidden="true"
+                className={`absolute rounded-full border-2 ${originEffect}`}
                 style={{
-                  left: `${(robot.x / width) * 100}%`,
-                  top: `${(robot.y / height) * 100}%`,
-                  width: `${100 / width}%`,
-                  height: `${100 / height}%`,
+                  left: `${((cue.origin.x + 0.1) / width) * 100}%`,
+                  top: `${((cue.origin.y + 0.1) / height) * 100}%`,
+                  width: `${80 / width}%`,
+                  height: `${80 / height}%`,
                 }}
-              >
-                {hitTiles.has(`${robot.x},${robot.y}`) && (
+              />
+            )}
+            {virusOrigin &&
+              robots
+                .filter((robot) => cue?.robots.includes(robot.username))
+                .map((robot) => (
                   <span
-                    key={frameIndex}
-                    aria-hidden
-                    className="absolute inset-0 rounded-full animate-[robot-hit_var(--action-duration)_ease-out_both]"
+                    key={`virus-trail-${frameIndex}-${robot.username}`}
+                    aria-hidden="true"
+                    className="virus-trail absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime-300 motion-reduce:hidden"
+                    style={
+                      {
+                        left: `${((virusOrigin.x + 0.5) / width) * 100}%`,
+                        top: `${((virusOrigin.y + 0.5) / height) * 100}%`,
+                        width: `${30 / width}%`,
+                        height: `${30 / height}%`,
+                        '--virus-target-x': `${((robot.x + 0.5) / width) * 100}%`,
+                        '--virus-target-y': `${((robot.y + 0.5) / height) * 100}%`,
+                      } as CSSProperties
+                    }
                   />
-                )}
-                {frame?.card?.stepCount === 0 && frame.card.username === robot.username && (
-                  <span
-                    key={frameIndex}
-                    aria-hidden
-                    className="absolute inset-1 rounded-full border-2 border-amber animate-[ping_var(--action-duration)_ease-out_both] motion-reduce:animate-none"
-                  />
-                )}
-                <RobotSprite robot={robot} />
-              </div>
-            ))}
+                ))}
+            {robots.map((robot) => {
+              const affected = cue?.robots.includes(robot.username) ? cue : undefined;
+              const robotEffect = affected && ROBOT_EFFECT[affected.type];
+              const snaps = affected?.type === 'REBOOT' || affected?.type === 'TELEPORT';
+              const hidden = frame?.hiddenRobots?.includes(robot.username);
+              const damage =
+                affected?.type === 'DAMAGE'
+                  ? affected.robots.filter((username) => username === robot.username).length
+                  : 0;
+              return (
+                <div
+                  key={robot.username}
+                  className={`absolute flex items-center justify-center rounded-full motion-reduce:transition-none ${snaps ? '' : 'transition-[left,top] duration-(--frame-duration) ease-linear'}`}
+                  style={{
+                    left: `${(robot.x / width) * 100}%`,
+                    top: `${(robot.y / height) * 100}%`,
+                    width: `${100 / width}%`,
+                    height: `${100 / height}%`,
+                  }}
+                >
+                  {hitTiles.has(`${robot.x},${robot.y}`) && !hidden && (
+                    <span
+                      key={`hit-${frameIndex}`}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full animate-[robot-hit_var(--action-duration)_ease-out_both]"
+                    />
+                  )}
+                  {affected?.type === 'VIRUS' && (
+                    <span
+                      key={`virus-${frameIndex}`}
+                      aria-hidden="true"
+                      className="board-cue absolute inset-0 rounded-full border-2 border-lime-300 bg-lime-300/30"
+                    />
+                  )}
+                  {snaps && (
+                    <span
+                      key={`arrival-${frameIndex}`}
+                      aria-hidden="true"
+                      className="board-cue absolute inset-0 rounded-full border-2 border-cyan-300 bg-cyan-300/30"
+                    />
+                  )}
+                  {damage > 0 && (
+                    <span
+                      key={`damage-${frameIndex}`}
+                      className="board-damage absolute bottom-full z-10 rounded bg-charcoal px-1 text-[10px] font-bold whitespace-nowrap text-amber"
+                    >
+                      +{damage} damage {damage === 1 ? 'card' : 'cards'}
+                    </span>
+                  )}
+                  {!hidden && (
+                    <div
+                      key={robotEffect ? frameIndex : 'sprite'}
+                      className={`flex h-full w-full items-center justify-center ${robotEffect ?? ''}`}
+                    >
+                      <RobotSprite robot={robot} />
+                    </div>
+                  )}
+                  {!cue &&
+                    frame?.card?.stepCount === 0 &&
+                    frame.card.username === robot.username && (
+                      <span
+                        key={`card-${frameIndex}`}
+                        aria-hidden="true"
+                        className="absolute inset-1 rounded-full border-2 border-amber animate-[ping_var(--action-duration)_ease-out_both] motion-reduce:animate-none"
+                      />
+                    )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

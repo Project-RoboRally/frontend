@@ -140,7 +140,7 @@ export function useGame() {
   if (liveBoard !== heldLiveBoard) {
     setHeldLiveBoard(liveBoard);
     let beats: LaserBeat[] = [];
-    if (playerState && (liveBoard?.registers?.length ?? 0) > 0) {
+    if (!liveBoard?.animation && playerState && (liveBoard?.registers?.length ?? 0) > 0) {
       const round = playerState.round.number;
       const firedBefore = lasersFired.round === round ? lasersFired.upTo : -1;
       const firedUpTo = lastFiredRegister(
@@ -160,7 +160,10 @@ export function useGame() {
     }
     if (
       liveBoard &&
-      (liveBoard.steps?.length || liveBoard.registers?.some((r) => r.cards.length) || beats.length)
+      (liveBoard.steps?.length ||
+        (liveBoard.playbackRegisters ?? liveBoard.registers)?.some((r) => r.cards.length) ||
+        liveBoard.animation?.length ||
+        beats.length)
     ) {
       setPending((queue) => [...queue, { board: liveBoard, lasers: beats }]);
     }
