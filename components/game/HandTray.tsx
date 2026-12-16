@@ -11,6 +11,7 @@ import type { ProgrammingCard } from '@/types/cards';
  */
 export function HandTray({
   availableHand,
+  locked,
   selectedCardId,
   drawPileSize,
   discardCount,
@@ -18,6 +19,7 @@ export function HandTray({
   onSelectCard,
 }: {
   availableHand: ProgrammingCard[];
+  locked: boolean;
   selectedCardId: string | null;
   drawPileSize: number;
   discardCount: number;
@@ -50,7 +52,8 @@ export function HandTray({
           <button
             key={card.cardId}
             type="button"
-            draggable
+            disabled={locked}
+            draggable={!locked}
             onDragStart={(event) => {
               event.dataTransfer.setData('text/plain', card.cardId);
               event.dataTransfer.setData('text/card-id', card.cardId);

@@ -87,7 +87,7 @@ function GameBoard() {
               finished={game.finished}
               gameId={game.gameId}
               hasPlayedCards={game.hasPlayedCards}
-              isSubmitting={game.isSubmitting}
+              isSubmitting={game.isSubmitting || game.isSavingDraft}
               isUpgrading={game.isUpgrading}
               onBuy={(upgrade, replace) => void game.handleBuy(upgrade, replace)}
               onError={game.setError}
@@ -95,6 +95,7 @@ function GameBoard() {
               owned={game.you?.upgrades ?? []}
               phase={game.phase}
               playerState={game.playerState}
+              programmingHand={game.programmingHand}
               showingActivation={game.showingActivation}
               username={game.username}
               youSubmitted={game.youSubmitted}
@@ -105,6 +106,7 @@ function GameBoard() {
             game.handOpen ? (
               <HandTray
                 availableHand={game.availableHand}
+                locked={game.locked}
                 discardCount={game.playerState?.playerMat?.discardPile.length ?? 0}
                 drawPileSize={game.playerState?.playerMat?.drawPileSize ?? 0}
                 onClose={() => {

@@ -2,7 +2,7 @@
 
 import { ProgrammingUpgradeBar } from '@/components/upgrades/ProgrammingUpgradeBar';
 import { UpgradeShop } from '@/components/UpgradeShop';
-import type { PlayerGameState, UpgradeType } from '@/types/playerGameState';
+import type { Card, PlayerGameState, UpgradeType } from '@/types/playerGameState';
 
 /**
  * Sidebar extras for the current phase: the upgrade shop, or programming
@@ -22,6 +22,7 @@ export function PhasePanel({
   username,
   gameId,
   playerState,
+  programmingHand,
   owned,
   onBuy,
   onSkip,
@@ -38,6 +39,7 @@ export function PhasePanel({
   username: string;
   gameId: string | null;
   playerState: PlayerGameState | null;
+  programmingHand: Card[] | undefined;
   owned: UpgradeType[];
   onBuy: (upgrade: UpgradeType, replace?: UpgradeType | null) => void;
   onSkip: () => void;
@@ -64,7 +66,7 @@ export function PhasePanel({
         cardsToPutBack={playerState?.playerMat?.cardsToPutBack ?? 0}
         disabled={finished || isSubmitting}
         gameId={gameId}
-        hand={playerState?.playerMat?.hand ?? []}
+        hand={programmingHand ?? []}
         onError={onError}
         owned={owned}
         usedThisRound={playerState?.playerMat?.usedThisRound ?? []}

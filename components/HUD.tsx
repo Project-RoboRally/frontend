@@ -169,15 +169,15 @@ export default function HUD({
                   {player.register.map((register, index) => (
                     <button
                       type="button"
-                      disabled={locked && !placingCard}
+                      disabled={locked}
                       onClick={() => registerClick(index)}
                       onDragOver={(event) => {
-                        if (locked && !placingCard) return;
+                        if (locked) return;
                         event.preventDefault();
                         event.dataTransfer.dropEffect = 'move';
                       }}
                       onDrop={(event) => {
-                        if (locked && !placingCard) return;
+                        if (locked) return;
                         event.preventDefault();
                         const cardId =
                           event.dataTransfer.getData('text/card-id') ||
