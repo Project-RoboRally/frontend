@@ -26,14 +26,44 @@ export default function GamePage() {
 function GameBoard() {
   const game = useGame();
 
+  if (game.gameGone) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-6 text-center">
+        <section className="w-full rounded-xl border-2 border-steel-dark bg-charcoal p-10">
+          <h1 className="text-3xl font-bold">Game not found</h1>
+          <p className="mt-4 text-xl" role="alert">
+            This game no longer exists.
+          </p>
+          <button
+            className={`${buttonClassName} mt-8`}
+            onClick={() => game.router.replace('/main-menu')}
+            type="button"
+          >
+            Back to Main Menu
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  const banner = game.reconnecting ? (
+    <p
+      className="fixed inset-x-0 top-0 z-50 bg-amber p-2 text-center font-semibold text-charcoal"
+      role="status"
+    >
+      Connection lost. Reconnecting…
+    </p>
+  ) : null;
+
   if (!game.username || !game.player || !game.displayState) {
-    return null;
+    return banner;
   }
 
   const winner = game.playerState?.winnerUsername;
 
   return (
     <main className="mx-auto flex h-dvh max-h-dvh w-full max-w-7xl flex-col overflow-hidden p-3 text-center">
+      {banner}
       <header className="mb-2 flex shrink-0 items-center justify-between gap-3 pr-10">
         <h1 className="text-xl font-bold sm:text-2xl">Game Board</h1>
         <button

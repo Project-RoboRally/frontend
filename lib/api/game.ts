@@ -1,4 +1,4 @@
-import { apiPost } from './client';
+import { apiGet, apiPost } from './client';
 import type {
   BuyUpgradeRequest,
   MakeChoiceRequest,
@@ -13,6 +13,11 @@ import type {
  *
  * @author Elias
  */
+
+// Resolves if the game exists; rejects with a 404 ApiError if it does not.
+export function checkGameExists(gameId: string) {
+  return apiGet<void>(`/api/games/${gameId}`);
+}
 
 export function submitProgram(gameId: string, body: ProgramRequest) {
   return apiPost<ProgramResponse>(`/api/games/${gameId}/program`, body);
