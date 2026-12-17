@@ -12,7 +12,7 @@ import type { Card } from '@/types/playerGameState';
 /**
  * Sends a player's decisions during a running game to the game API.
  *
- * @author Elias
+ * @author Elias, Matthias
  */
 
 // Resolves if the signed-in player can return to this game.
