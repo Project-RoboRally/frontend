@@ -35,7 +35,9 @@ const PLAYER_LIMIT_OPTIONS = Array.from(
 );
 
 /**
- * @author Anton, Sebastian, Elias, August
+ * Shows the current lobby or explains when the player has been removed.
+ *
+ * @author Anton, Sebastian, Elias, August, Matthias
  */
 export default function LobbyPage() {
   const router = useRouter();
@@ -44,6 +46,7 @@ export default function LobbyPage() {
     typeof window === 'undefined' ? null : getUsername(),
   );
   const [lobby, setLobby] = useState<Lobby | null>(null);
+  const [removedLobby, setRemovedLobby] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState('');
   const [isStarting, setIsStarting] = useState(false);
@@ -73,6 +76,12 @@ export default function LobbyPage() {
       try {
         const nextLobby = await getLobby(gameId);
         if (cancelled) {
+          return;
+        }
+        if (nextLobby.kickedUsers?.includes(currentUsername)) {
+          cancelled = true;
+          window.clearInterval(interval);
+          setRemovedLobby({ id: gameId, name: nextLobby.name });
           return;
         }
         if (!(nextLobby.users ?? []).includes(currentUsername)) {
@@ -368,6 +377,23 @@ export default function LobbyPage() {
 
   if (!username) {
     return null;
+  }
+
+  if (removedLobby?.id === gameId) {
+    return (
+      <main className="mx-auto w-full max-w-xl p-6 pt-20 text-center">
+        <div role="alert">
+          <h1 className="mb-6 text-2xl font-bold">You were removed from {removedLobby.name}.</h1>
+        </div>
+        <button
+          className={buttonClassName}
+          onClick={() => router.replace('/main-menu')}
+          type="button"
+        >
+          Return to Main Menu
+        </button>
+      </main>
+    );
   }
 
   return (
