@@ -20,6 +20,7 @@ export function GameOverlays({
   onKickCancel,
   onKickConfirm,
   choice,
+  decisionEndsAt,
   showingActivation,
   isChoosing,
   onChoose,
@@ -33,6 +34,7 @@ export function GameOverlays({
   onKickCancel: () => void;
   onKickConfirm: () => void;
   choice: PendingChoice | null;
+  decisionEndsAt: number | null;
   showingActivation: boolean;
   isChoosing: boolean;
   onChoose: (option: string) => void;
@@ -51,9 +53,10 @@ export function GameOverlays({
         />
       ) : null}
 
-      {choice && !showingActivation ? (
+      {choice && (!showingActivation || decisionEndsAt !== null) ? (
         <ChoicePanel
           choice={choice}
+          endsAt={decisionEndsAt}
           disabled={isChoosing || finished}
           onChoose={onChoose}
           username={username}

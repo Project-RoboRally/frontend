@@ -146,6 +146,7 @@ function GameBoard() {
 
       <GameOverlays
         choice={game.choice}
+        decisionEndsAt={game.playerState?.round.decisionEndsAt ?? null}
         finished={game.finished}
         isChoosing={game.isChoosing}
         isVoting={game.isVoting}

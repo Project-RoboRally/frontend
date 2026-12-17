@@ -387,20 +387,25 @@ export function useGame() {
     }
   }
 
+  const decisionId = playerState?.round.decisionId;
   const handleBuy = (upgrade: UpgradeType, replace?: UpgradeType | null) =>
     runAction(
       setIsUpgrading,
-      () => buyUpgrade(gameId!, { upgrade, replace: replace ?? null }),
+      () => buyUpgrade(gameId!, { upgrade, replace: replace ?? null }, decisionId),
       'Could not buy that upgrade.',
     );
 
   const handleSkip = () =>
-    runAction(setIsUpgrading, () => skipUpgrade(gameId!), 'Could not skip the upgrade.');
+    runAction(
+      setIsUpgrading,
+      () => skipUpgrade(gameId!, decisionId),
+      'Could not skip the upgrade.',
+    );
 
   const handleChoose = (option: string) =>
     runAction(
       setIsChoosing,
-      () => makeChoice(gameId!, { choice: option }),
+      () => makeChoice(gameId!, { choice: option }, decisionId),
       'Could not make that choice.',
     );
 

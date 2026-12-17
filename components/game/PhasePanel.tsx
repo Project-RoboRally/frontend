@@ -1,6 +1,7 @@
 'use client';
 
 import { ProgrammingUpgradeBar } from '@/components/upgrades/ProgrammingUpgradeBar';
+import { Countdown } from '@/components/Countdown';
 import { UpgradeShop } from '@/components/UpgradeShop';
 import type { Card, PlayerGameState, UpgradeType } from '@/types/playerGameState';
 
@@ -45,18 +46,23 @@ export function PhasePanel({
   onSkip: () => void;
   onError: (message: string | null) => void;
 }) {
-  if (phase === 'UPGRADE' && !showingActivation) {
+  const endsAt = playerState?.round.decisionEndsAt ?? null;
+  if (phase === 'UPGRADE' && (!showingActivation || endsAt !== null)) {
     return (
-      <UpgradeShop
-        currentBuyer={playerState?.currentBuyer ?? null}
-        disabled={isUpgrading || finished}
-        energy={energy}
-        onBuy={onBuy}
-        onSkip={onSkip}
-        owned={owned}
-        shop={playerState?.upgradeShop ?? []}
-        username={username}
-      />
+      <div className="space-y-2">
+        <Countdown endsAt={endsAt} />
+        <UpgradeShop
+          key={playerState?.round.decisionId ?? playerState?.currentBuyer}
+          currentBuyer={playerState?.currentBuyer ?? null}
+          disabled={isUpgrading || finished}
+          energy={energy}
+          onBuy={onBuy}
+          onSkip={onSkip}
+          owned={owned}
+          shop={playerState?.upgradeShop ?? []}
+          username={username}
+        />
+      </div>
     );
   }
 
