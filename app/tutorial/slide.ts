@@ -347,7 +347,7 @@ export const SLIDES: Slide[] = [
     image: '/tutorial/17.png',
     blocks: [
       p(
-        'The first robot to end a register on the final checkpoint wins. Press Back to Main Menu to play again. Good luck, and have fun!',
+        'The first robot to end a register on the final checkpoint wins. Check the final standings, then choose Play again to return to a lobby with players from the same match.',
       ),
       note(
         'tip',
