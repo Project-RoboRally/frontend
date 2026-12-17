@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
+import { TutorialDialog } from '@/app/tutorial/TutorialDialog';
 
 import Game from '@/components/Game';
 import { GameOverlays } from '@/components/game/GameOverlays';
@@ -66,13 +67,16 @@ function GameBoard() {
       {banner}
       <header className="mb-2 flex shrink-0 items-center justify-between gap-3 pr-10">
         <h1 className="text-xl font-bold sm:text-2xl">Game Board</h1>
-        <button
-          className={`${buttonClassName} shrink-0 px-3 py-1.5 text-sm`}
-          onClick={() => game.router.push('/main-menu')}
-          type="button"
-        >
-          Back to Main Menu
-        </button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <TutorialDialog />
+          <button
+            className={`${buttonClassName} shrink-0 px-3 py-1.5 text-sm`}
+            onClick={() => game.router.push('/main-menu')}
+            type="button"
+          >
+            Back to Main Menu
+          </button>
+        </div>
       </header>
 
       <div className="min-h-0 flex-1">
