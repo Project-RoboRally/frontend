@@ -72,7 +72,16 @@ export type BoardOption = {
 };
 
 export type AnimationCue = {
-  type: 'FALL' | 'REBOOT' | 'TELEPORT' | 'PUSH' | 'VIRUS' | 'DAMAGE' | 'LASERS';
+  type:
+    | 'FALL'
+    | 'REBOOT'
+    | 'TELEPORT'
+    | 'PUSH'
+    | 'VIRUS'
+    | 'DAMAGE'
+    | 'LASERS'
+    | 'BOARD_LASERS'
+    | 'ROBOT_LASERS';
   afterStep: number;
   register: number;
   origin?: { x: number; y: number } | null;

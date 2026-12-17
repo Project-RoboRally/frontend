@@ -103,6 +103,7 @@ export function laserBeams(
   spaces: BoardSpace[],
   robots: BoardRobot[],
   shooters: Record<string, Shooter>,
+  includeBoardLasers = true,
 ): LaserBeam[] {
   const elementsAt = new Map(spaces.map((space) => [key(space.x, space.y), space.elements]));
   const robotAt = new Set(robots.map((robot) => key(robot.x, robot.y)));
@@ -154,7 +155,7 @@ export function laserBeams(
   };
 
   const beams: LaserBeam[] = [];
-  for (const space of spaces) {
+  for (const space of includeBoardLasers ? spaces : []) {
     for (const element of space.elements) {
       if (element.type !== 'LASER_EMITTER') continue;
       const lines = Math.min(3, Math.max(1, element.damage));
