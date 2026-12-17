@@ -57,6 +57,8 @@ export function useGame() {
   const { state: playerState, reconnecting } = usePlayerState(gameId, username);
   const [gameMissing, setGameMissing] = useState(false);
   const gameGone = !gameId || gameMissing;
+  const [unavailableGameId, setUnavailableGameId] = useState<string | null>(null);
+  const gameUnavailable = !!gameId && unavailableGameId === gameId;
   const { players: presence, vote } = usePresence(gameId, username);
 
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +111,9 @@ export function useGame() {
       checkGameExists(gameId).catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 404) {
           setGameMissing(true);
+        }
+        if (error instanceof ApiError && error.status === 403) {
+          setUnavailableGameId(gameId);
         }
       });
     check();
@@ -502,6 +507,7 @@ export function useGame() {
     username,
     gameId,
     gameGone,
+    gameUnavailable,
     reconnecting,
     playerState,
     player,
