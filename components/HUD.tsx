@@ -10,7 +10,7 @@ import { robotModelSprite } from '@/lib/playerColors';
 import { REGISTER_COUNT } from '@/lib/programCards';
 import { buttonClassName, selectedClassName } from '@/lib/styles';
 import { ROBOT_COLORS, ROBOT_BG_COLORS } from '@/types/robot';
-import { ProgrammingTimer } from '@/components/ProgrammingTimer';
+import { Countdown } from '@/components/Countdown';
 import { kindOf } from '@/components/upgrades/shop/ReplaceUpgradePicker';
 import { OwnedUpgrades, UpgradeSlots } from '@/components/upgrades/OwnedUpgrades';
 import type { UpgradeType } from '@/types/playerGameState';
@@ -232,7 +232,7 @@ export default function HUD({
                 ) : null}
               </div>
 
-              <ProgrammingTimer programmingEndsAt={gameState.programmingEndsAt} />
+              <Countdown endsAt={gameState.programmingEndsAt} />
             </div>
           </div>
         </div>

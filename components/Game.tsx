@@ -198,7 +198,7 @@ export default function Game({
   } = useRegisterPlayback(board, laserBeats, onAnimationComplete, onStepIndexChange);
   const cue = frame?.cue;
   const firingRobots =
-    cue?.type === 'LASERS'
+    cue && frame?.laser
       ? Object.fromEntries(
           robots.map((robot) => [
             robot.username,
@@ -209,7 +209,10 @@ export default function Game({
           ]),
         )
       : shooters;
-  const beams = frame?.laser && board ? laserBeams(board.spaces, robots, firingRobots) : [];
+  const beams =
+    frame?.laser && board
+      ? laserBeams(board.spaces, robots, firingRobots, cue?.type !== 'ROBOT_LASERS')
+      : [];
   const shots = shotsOf(beams);
   const hitTiles = new Set(beams.filter((beam) => beam.hit).map((beam) => `${beam.x},${beam.y}`));
   const originEffect = cue?.origin && ORIGIN_EFFECT[cue.type];
@@ -257,7 +260,7 @@ export default function Game({
             <div
               key={frameIndex}
               aria-hidden
-              className="pointer-events-none absolute inset-0 z-10 animate-[laser-fire_var(--action-duration)_ease-out_both]"
+              className="pointer-events-none absolute inset-0 z-10 animate-[laser-fire_var(--frame-duration)_ease-out_both]"
             >
               {shots.map((shot, index) => (
                 <LaserShotLine key={index} shot={shot} width={width} height={height} />
@@ -323,7 +326,7 @@ export default function Game({
                     <span
                       key={`hit-${frameIndex}`}
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-full animate-[robot-hit_var(--action-duration)_ease-out_both]"
+                      className="absolute inset-0 rounded-full animate-[robot-hit_var(--frame-duration)_ease-out_both]"
                     />
                   )}
                   {affected?.type === 'VIRUS' && (

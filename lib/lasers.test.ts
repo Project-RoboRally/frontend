@@ -82,6 +82,20 @@ describe('laserBeams', () => {
     ]);
   });
 
+  it('can show the board lasers and a single robot laser in separate frames', () => {
+    const spaces = row({ 4: [{ type: 'LASER_EMITTER', direction: 'WEST', damage: 1 }] });
+    const robots = [robot('ada', 0, 'EAST'), robot('bob', 2, 'NORTH')];
+    const inactive = { rebooted: true, upgrades: [] };
+    expect(tiles(laserBeams(spaces, robots, { ada: inactive, bob: inactive }))).toEqual([
+      [3, false],
+      [2, true],
+    ]);
+    expect(tiles(laserBeams(spaces, robots, { bob: inactive }, false))).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+  });
+
   it('shoots through walls and robots with a Rail Gun', () => {
     const robots = [robot('ada', 0, 'EAST'), robot('bob', 1, 'NORTH')];
     const spaces = row({ 2: [{ type: 'WALL', side: 'WEST' }] });

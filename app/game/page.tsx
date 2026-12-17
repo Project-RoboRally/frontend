@@ -4,8 +4,10 @@ import { Suspense } from 'react';
 import { TutorialDialog } from '@/app/tutorial/TutorialDialog';
 
 import Game from '@/components/Game';
+import { useDecisionOpen } from '@/components/Countdown';
 import { GameOverlays } from '@/components/game/GameOverlays';
 import { HandTray } from '@/components/game/HandTray';
+import { MatchResults } from '@/components/game/MatchResults';
 import { PhasePanel } from '@/components/game/PhasePanel';
 import { useGame } from '@/components/game/useGame';
 import HUD from '@/components/HUD';
@@ -26,6 +28,7 @@ export default function GamePage() {
 
 function GameBoard() {
   const game = useGame();
+  const decisionOpen = useDecisionOpen(game.playerState?.round.decisionStartsAt ?? null);
 
   if (game.gameGone) {
     return (
@@ -60,8 +63,6 @@ function GameBoard() {
     return banner;
   }
 
-  const winner = game.playerState?.winnerUsername;
-
   return (
     <main className="mx-auto flex h-dvh max-h-dvh w-full max-w-7xl flex-col overflow-hidden p-3 text-center">
       {banner}
@@ -87,6 +88,7 @@ function GameBoard() {
           error={game.error}
           extraPanel={
             <PhasePanel
+              decisionOpen={decisionOpen}
               energy={game.energy}
               finished={game.finished}
               gameId={game.gameId}
@@ -146,6 +148,8 @@ function GameBoard() {
 
       <GameOverlays
         choice={game.choice}
+        decisionEndsAt={game.playerState?.round.decisionEndsAt ?? null}
+        decisionOpen={decisionOpen}
         finished={game.finished}
         isChoosing={game.isChoosing}
         isVoting={game.isVoting}
@@ -160,25 +164,12 @@ function GameBoard() {
       />
 
       {game.showWinner ? (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 p-6">
-          <section className="w-full max-w-md rounded-xl border-2 border-steel-dark bg-charcoal/90 p-8 shadow-2xl">
-            <h2 className="text-4xl font-bold">Game Over</h2>
-            <p className="mt-4 text-xl" role="status">
-              {winner === game.username
-                ? 'You win!'
-                : winner
-                  ? `${winner} wins!`
-                  : 'The match has ended.'}
-            </p>
-            <button
-              className={`${buttonClassName} mt-8`}
-              onClick={() => game.router.replace('/main-menu')}
-              type="button"
-            >
-              Back to Main Menu
-            </button>
-          </section>
-        </div>
+        <MatchResults
+          gameId={game.gameId}
+          players={game.playerState?.players ?? []}
+          username={game.username}
+          winner={game.playerState?.winnerUsername ?? null}
+        />
       ) : null}
     </main>
   );

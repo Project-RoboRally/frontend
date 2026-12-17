@@ -103,6 +103,9 @@ export type Round = {
   // Null outside the activation phase.
   currentRegisterIndex: number | null;
   programmingEndsAt: number | null;
+  decisionId?: string | null;
+  decisionStartsAt?: number | null;
+  decisionEndsAt?: number | null;
   programmingTimeLimitSeconds: number;
 };
 

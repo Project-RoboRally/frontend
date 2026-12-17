@@ -89,7 +89,8 @@ it('uses only the current batch and plays stationary cards before the lasers', (
     ],
     animation: [
       { type: 'TELEPORT', afterStep: 1, register: 1, robots: ['p'] },
-      { type: 'LASERS', afterStep: 1, register: 1, robots: ['p'] },
+      { type: 'BOARD_LASERS', afterStep: 1, register: 1, robots: [] },
+      { type: 'ROBOT_LASERS', afterStep: 1, register: 1, robots: ['p'] },
     ],
   };
   const frames = registerPlayback(board, []);
@@ -98,6 +99,9 @@ it('uses only the current batch and plays stationary cards before the lasers', (
   ).toEqual([
     [-1, 'POWER_UP', undefined],
     [0, 'MOVE_2', 'TELEPORT'],
-    [0, undefined, 'LASERS'],
+    [0, undefined, 'BOARD_LASERS'],
+    [0, undefined, 'ROBOT_LASERS'],
   ]);
+  expect(frames.filter((frame) => frame.laser).map((frame) => frame.duration)).toEqual([1000, 450]);
+  expect(frames.reduce((elapsed, frame) => elapsed + frame.duration, 0)).toBe(2900);
 });
