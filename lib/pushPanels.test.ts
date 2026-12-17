@@ -1,3 +1,7 @@
+/**
+ * @author August
+ */
+
 import { describe, expect, it } from 'vitest';
 
 import { isPanelPush, pushPanelSlots } from './pushPanels';

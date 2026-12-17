@@ -1,3 +1,7 @@
+/**
+ * @author August
+ */
+
 import { describe, expect, it } from 'vitest';
 
 import { getElementImage } from './boardElements';
