@@ -12,7 +12,7 @@ import { buttonClassName, selectedClassName } from '@/lib/styles';
 import { ROBOT_COLORS, ROBOT_BG_COLORS } from '@/types/robot';
 import { Countdown } from '@/components/Countdown';
 import { kindOf } from '@/components/upgrades/shop/ReplaceUpgradePicker';
-import { UpgradeSlots } from '@/components/upgrades/OwnedUpgrades';
+import { OwnedUpgrades, UpgradeSlots } from '@/components/upgrades/OwnedUpgrades';
 import type { UpgradeType } from '@/types/playerGameState';
 
 /**
@@ -253,7 +253,7 @@ export default function HUD({
           <div className="shrink-0">
             <PlayerInfo player={player} />
           </div>
-          {/* Other players' registers */}
+          {/* Other players' energy, registers, and installed upgrades */}
           <div className="flex shrink-0 flex-col gap-2">
             {gameState.players
               .filter((p) => p.username !== player.username)
@@ -264,7 +264,7 @@ export default function HUD({
                 return (
                   <div
                     key={p.username}
-                    className="flex items-center gap-1.5 rounded-lg border-2 px-2 py-1 shadow gap-1.5"
+                    className="flex flex-wrap items-center gap-1.5 rounded-lg border-2 px-2 py-1 shadow"
                     style={{
                       borderColor: otherColorHex,
                       backgroundColor: ROBOT_BG_COLORS[otherRobotModel],
@@ -279,22 +279,32 @@ export default function HUD({
                       width={25}
                     />
 
-                    {p.online === false && onKickVote ? (
-                      <button
-                        type="button"
-                        title={`Start a vote to kick ${p.username}`}
-                        onClick={() => onKickVote(p.username)}
-                        className="flex items-center gap-1 text-[8px] font-bold text-bone underline decoration-red-400 underline-offset-2 sm:text-xs"
-                      >
-                        <OnlineDot online={p.online} />
-                        {p.username}
-                      </button>
-                    ) : (
-                      <span className="flex items-center gap-1 text-[8px] font-bold text-bone sm:text-xs">
-                        <OnlineDot online={p.online} />
-                        {p.username}
-                      </span>
-                    )}
+                    <div className="min-w-0 flex-1">
+                      {p.online === false && onKickVote ? (
+                        <button
+                          type="button"
+                          title={`Start a vote to kick ${p.username}`}
+                          onClick={() => onKickVote(p.username)}
+                          className="flex max-w-full items-center gap-1 text-[8px] font-bold text-bone underline decoration-red-400 underline-offset-2 sm:text-xs"
+                        >
+                          <OnlineDot online={p.online} />
+                          <span className="truncate">{p.username}</span>
+                        </button>
+                      ) : (
+                        <span className="flex items-center gap-1 text-[8px] font-bold text-bone sm:text-xs">
+                          <OnlineDot online={p.online} />
+                          <span className="truncate" title={p.username}>
+                            {p.username}
+                          </span>
+                        </span>
+                      )}
+                      <p className="text-[10px] leading-tight text-bone">
+                        Energy{' '}
+                        <span className="font-bold tabular-nums">
+                          {p.robot.energycubesCollected}
+                        </span>
+                      </p>
+                    </div>
 
                     {p.programSubmitted ? (
                       <span className="text-[7px] font-bold uppercase text-verdigris-light">
@@ -302,7 +312,7 @@ export default function HUD({
                       </span>
                     ) : null}
 
-                    <div className="flex gap-0.5">
+                    <div className="flex shrink-0 gap-0.5">
                       {Array.from({ length: REGISTER_COUNT }).map((_, index) => {
                         const registerCard = p.register?.[index]?.registerCard ?? null;
 
@@ -318,6 +328,11 @@ export default function HUD({
                         );
                       })}
                     </div>
+                    {p.upgrades && p.upgrades.length > 0 ? (
+                      <div className="w-full border-t border-steel-dark pt-1.5">
+                        <OwnedUpgrades upgrades={p.upgrades} />
+                      </div>
+                    ) : null}
                   </div>
                 );
               })}
