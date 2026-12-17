@@ -7,6 +7,7 @@ import Game from '@/components/Game';
 import { useDecisionOpen } from '@/components/Countdown';
 import { GameOverlays } from '@/components/game/GameOverlays';
 import { HandTray } from '@/components/game/HandTray';
+import { LeaveGameDialog } from '@/components/game/LeaveGameDialog';
 import { MatchResults } from '@/components/game/MatchResults';
 import { PhasePanel } from '@/components/game/PhasePanel';
 import { useGame } from '@/components/game/useGame';
@@ -30,13 +31,17 @@ function GameBoard() {
   const game = useGame();
   const decisionOpen = useDecisionOpen(game.playerState?.round.decisionStartsAt ?? null);
 
-  if (game.gameGone) {
+  if (game.gameGone || game.gameUnavailable) {
     return (
       <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center p-6 text-center">
         <section className="w-full rounded-xl border-2 border-steel-dark bg-charcoal p-10">
-          <h1 className="text-3xl font-bold">Game not found</h1>
+          <h1 className="text-3xl font-bold">
+            {game.gameUnavailable ? 'Game unavailable' : 'Game not found'}
+          </h1>
           <p className="mt-4 text-xl" role="alert">
-            This game no longer exists.
+            {game.gameUnavailable
+              ? "You aren't a player in this game."
+              : 'This game no longer exists.'}
           </p>
           <button
             className={`${buttonClassName} mt-8`}
@@ -70,6 +75,12 @@ function GameBoard() {
         <h1 className="text-xl font-bold sm:text-2xl">Game Board</h1>
         <div className="flex flex-wrap justify-end gap-2">
           <TutorialDialog />
+          {game.gameId && !game.finished && (
+            <LeaveGameDialog
+              gameId={game.gameId}
+              onLeave={() => game.router.replace('/main-menu')}
+            />
+          )}
           <button
             className={`${buttonClassName} shrink-0 px-3 py-1.5 text-sm`}
             onClick={() => game.router.push('/main-menu')}
