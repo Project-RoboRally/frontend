@@ -15,9 +15,13 @@ import type { Card } from '@/types/playerGameState';
  * @author Elias
  */
 
-// Resolves if the game exists; rejects with a 404 ApiError if it does not.
+// Resolves if the signed-in player can return to this game.
 export function checkGameExists(gameId: string) {
   return apiGet<void>(`/api/games/${gameId}`);
+}
+
+export function leaveGame(gameId: string) {
+  return apiPost<void>(`/api/games/${gameId}/leave`, {});
 }
 
 export function submitProgram(gameId: string, body: ProgramRequest) {
