@@ -61,11 +61,13 @@ export function useGame() {
 
   const [error, setError] = useState<string | null>(null);
   const [completedBoard, setCompletedBoard] = useState<Board | null>(null);
-  const [pending, setPending] = useState<PlaybackBatch[]>([]);
+  const [pending, setPending] = useState<(PlaybackBatch & { roundKey?: string })[]>([]);
   const animatingBoard = pending[0]?.board ?? null;
+  const playbackRoundKey = pending[0]?.roundKey;
   const [heldLiveBoard, setHeldLiveBoard] = useState<Board | null>(null);
   const [stepIndex, setStepIndex] = useState<number | null>(null);
   const [playbackRegister, setPlaybackRegister] = useState<number | null>(null);
+  const [lastReveal, setLastReveal] = useState<{ roundKey: string; register: number } | null>(null);
   // Activation arrives in several messages when it pauses for a choice, so
   // remember which registers already fired this round.
   const [lasersFired, setLasersFired] = useState({ round: -1, upTo: -1 });
@@ -85,6 +87,9 @@ export function useGame() {
   const programRequest = useRef(false);
 
   const liveBoard = playerState?.board ?? null;
+  const liveRoundKey = playerState
+    ? `${playerState.gameId}:${playerState.round.number}`
+    : undefined;
   const board = animatingBoard ?? liveBoard;
 
   useEffect(() => {
@@ -166,7 +171,10 @@ export function useGame() {
         liveBoard.animation?.length ||
         beats.length)
     ) {
-      setPending((queue) => [...queue, { board: liveBoard, lasers: beats }]);
+      setPending((queue) => [
+        ...queue,
+        { board: liveBoard, lasers: beats, roundKey: liveRoundKey },
+      ]);
     }
   }
 
@@ -192,8 +200,15 @@ export function useGame() {
     (index: number | null, register: number | null = null) => {
       setStepIndex(index);
       setPlaybackRegister(register);
+      if (register !== null && playbackRoundKey !== undefined) {
+        setLastReveal((previous) =>
+          previous?.roundKey === playbackRoundKey && previous.register >= register
+            ? previous
+            : { roundKey: playbackRoundKey, register },
+        );
+      }
     },
-    [],
+    [playbackRoundKey],
   );
 
   const handleAnimationComplete = useCallback((animatedBoard: Board) => {
@@ -420,6 +435,23 @@ export function useGame() {
     );
 
   const isActivationView = showingActivation || phase === 'ACTIVATION';
+  // The server can send an entire batch ahead of the animation. Reveal from
+  // the playback cursor, preserving earlier registers across pauses in a round.
+  const liveRegister = phase === 'ACTIVATION' ? playerState?.round.currentRegisterIndex : null;
+  if (
+    !showingActivation &&
+    liveBoard === heldLiveBoard &&
+    liveRoundKey !== undefined &&
+    liveRegister != null &&
+    (lastReveal?.roundKey !== liveRoundKey || lastReveal.register < liveRegister)
+  ) {
+    setLastReveal({ roundKey: liveRoundKey, register: liveRegister });
+  }
+  const revealedThrough = showingActivation
+    ? lastReveal && lastReveal.roundKey === playbackRoundKey
+      ? lastReveal.register
+      : -1
+    : (liveRegister ?? -1);
   const player =
     username == null
       ? null
@@ -440,7 +472,14 @@ export function useGame() {
   const otherPlayers =
     username == null
       ? []
-      : othersAsHudPlayers(username, board, playerState?.players ?? [], isActivationView, presence);
+      : othersAsHudPlayers(
+          username,
+          board,
+          playerState?.players ?? [],
+          revealedThrough,
+          !showingActivation || playbackRoundKey === liveRoundKey,
+          presence,
+        );
   const displayState =
     player == null
       ? null
