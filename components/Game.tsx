@@ -15,6 +15,7 @@ import { laserBeams, type LaserBeam, type LaserBeat, type Shooter } from '@/lib/
 import { robotSprite } from '@/lib/playerColors';
 
 import { labelForInstruction } from '@/lib/programCards';
+import { isPanelPush } from '@/lib/pushPanels';
 import { ACTION_MS } from '@/lib/registerPlayback';
 import { useRegisterPlayback } from './game/useRegisterPlayback';
 import Tile from './Tile';
@@ -217,6 +218,10 @@ export default function Game({
   const hitTiles = new Set(beams.filter((beam) => beam.hit).map((beam) => `${beam.x},${beam.y}`));
   const originEffect = cue?.origin && ORIGIN_EFFECT[cue.type];
   const virusOrigin = cue?.type === 'VIRUS' ? cue.origin : undefined;
+  const pushOrigin = cue?.origin ? `${cue.origin.x},${cue.origin.y}` : undefined;
+  // The tile whose push panel fires in this frame, if this cue is a panel push.
+  const pushingPanel =
+    pushOrigin && isPanelPush(cue, elementsAt.get(pushOrigin), robots) ? pushOrigin : undefined;
 
   return (
     <div
@@ -253,7 +258,15 @@ export default function Game({
             const x = index % width;
             const y = Math.floor(index / width);
 
-            return <Tile key={index} x={x} y={y} elements={elementsAt.get(`${x},${y}`)} />;
+            return (
+              <Tile
+                key={index}
+                x={x}
+                y={y}
+                elements={elementsAt.get(`${x},${y}`)}
+                pushing={pushingPanel === `${x},${y}`}
+              />
+            );
           })}
 
           {frame?.laser && shots.length > 0 ? (

@@ -12,21 +12,20 @@ function checkpointImage(number: number) {
   return `/boardElements/checkpoint_${clamped}.png`;
 }
 
-// Handle gears based on their rotation direction
-function gearImage(type: String) {
-  if (type === 'CLOCKWISE') {
+type Gear = Extract<BoardElement, { type: 'GEAR' }>;
+
+// Handle gears based on their rotation direction. Typed to the two directions
+// so passing anything else (like the element type) no longer compiles.
+function gearImage(rotation: Gear['rotationDirection']) {
+  if (rotation === 'CLOCKWISE') {
     return '/boardElements/gear_clockwise.png';
   }
   return '/boardElements/gear_counterclockwise.png';
 }
 
-// Handle push panels based on the registers
-function pushPanelImage(registers: number[]) {
-  if (registers.toString() === [1, 3, 5].toString()) {
-    return '/boardElements/push_panel_1_3_5.png';
-  }
-  return '/boardElements/push_panel_2_4.png';
-} // Push panels do not include register numbers in the backend DTO.
+// Push panels share one base image. Tile covers its five number slots with the
+// registers the backend sends, so any combination shows correctly.
+const PUSH_PANEL_IMAGE = '/boardElements/push_panel_1_3_5.png';
 
 // Handle the energy space tile based on the amount of enrgy left
 function energySpaceImage(cubeAmount: number) {
@@ -50,37 +49,46 @@ function laserShooterImage(damage: number) {
   return '/boardElements/one_laser_shooter.png';
 }
 
+// Priority order for elements: a tile shows the art of the first one it has.
+const PRIORITY_TYPES: BoardElement['type'][] = [
+  'CHECKPOINT',
+  'STARTING_POINT',
+  'PIT',
+  'PRIORITY_ANTENNA',
+  'REBOOT_POINT',
+  'LASER_EMITTER',
+  'GEAR',
+  'PUSH_PANEL',
+  'ENERGY_SPACE',
+  'EMPTY_TILE',
+];
+
+/** The element whose art the tile shows, if one of the priority types is on it. */
+export function shownElement(elements: BoardElement[] | undefined): BoardElement | undefined {
+  for (const type of PRIORITY_TYPES) {
+    const match = elements?.find((el) => el.type === type);
+    if (match) return match;
+  }
+  return undefined;
+}
+
 export function getElementImage(elements: BoardElement[] | undefined): string | null {
   if (!elements || elements.length === 0) return '/boardElements/empty_tile.png';
 
-  // Priority order for elements
-  const priorityTypes: BoardElement['type'][] = [
-    'CHECKPOINT',
-    'STARTING_POINT',
-    'PIT',
-    'PRIORITY_ANTENNA',
-    'REBOOT_POINT',
-    'LASER_EMITTER',
-    'GEAR',
-    'PUSH_PANEL',
-    'ENERGY_SPACE',
-    'EMPTY_TILE',
-  ];
-
-  for (const type of priorityTypes) {
-    const match = elements.find((el) => el.type === type);
-    if (!match) continue;
+  const match = shownElement(elements);
+  if (match) {
+    const type = match.type;
 
     if (match.type === 'LASER_EMITTER') {
       return laserShooterImage(match.damage);
     }
 
     if (match.type === 'GEAR') {
-      return gearImage(match.type);
+      return gearImage(match.rotationDirection);
     }
 
     if (match.type === 'PUSH_PANEL') {
-      return pushPanelImage(match.registers);
+      return PUSH_PANEL_IMAGE;
     }
 
     if (match.type === 'ENERGY_SPACE') {
