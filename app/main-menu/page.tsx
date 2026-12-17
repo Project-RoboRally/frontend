@@ -187,6 +187,7 @@ export default function MainMenuPage() {
   const availableLobbies = lobbies.filter(
     (lobby) =>
       !lobby.started &&
+      !lobby.rematch &&
       !(lobby.users ?? []).includes(username) &&
       lobby.name.toLowerCase().includes(search),
   );

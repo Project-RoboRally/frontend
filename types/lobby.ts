@@ -22,6 +22,7 @@ export type Lobby = {
   kickedUsers?: string[];
   gameId?: string | null;
   started: boolean;
+  rematch?: boolean;
   boardId?: string;
   boardName?: string;
   userAmountAllowed?: number;

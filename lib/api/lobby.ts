@@ -34,6 +34,10 @@ export function joinLobby(id: string) {
   return apiPost<Lobby>(`/api/lobbies/${id}/join`, {});
 }
 
+export function joinRematch(gameId: string) {
+  return apiPost<Lobby>(`/api/lobbies/rematch/${gameId}`, {});
+}
+
 export function leaveLobby(id: string) {
   return apiPost<Lobby>(`/api/lobbies/${id}/leave`, {});
 }
