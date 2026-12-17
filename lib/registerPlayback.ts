@@ -1,6 +1,7 @@
 /**
  * Builds the playback timeline from register cards, robot poses and laser volleys.
  * Movement frames share the card's one-second duration. Stationary cards hold the previous pose.
+ * The server schedules decisions using the same timing in PlaybackTiming.java.
  *
  * @Author Matthias
  */
@@ -28,6 +29,8 @@ const CUE_MS: Record<AnimationCue['type'], number> = {
   VIRUS: 500,
   DAMAGE: 300,
   LASERS: ACTION_MS,
+  BOARD_LASERS: ACTION_MS,
+  ROBOT_LASERS: 450,
 };
 
 function changesPose(cue: AnimationCue) {
@@ -55,7 +58,7 @@ function cuePlayback(
       register: cue?.register ?? register,
       card,
       cue,
-      laser: cue?.type === 'LASERS',
+      laser: cue?.type === 'LASERS' || cue?.type === 'BOARD_LASERS' || cue?.type === 'ROBOT_LASERS',
       duration: cue ? CUE_MS[cue.type] : movementDuration,
       hiddenRobots: [...hidden],
     });

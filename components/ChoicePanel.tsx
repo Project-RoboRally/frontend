@@ -2,6 +2,7 @@
 
 import type { FocusEvent, MouseEvent } from 'react';
 import { FloatingTooltip } from '@/components/FloatingTooltip';
+import { Countdown } from '@/components/Countdown';
 import { CHOICE_QUESTIONS, isUpgrade, optionLabel } from '@/lib/choices';
 import { UPGRADE_INFO } from '@/lib/upgrades';
 import type { PendingChoice } from '@/types/playerGameState';
@@ -16,11 +17,13 @@ import type { PendingChoice } from '@/types/playerGameState';
 
 export function ChoicePanel({
   choice,
+  endsAt,
   username,
   disabled,
   onChoose,
 }: {
   choice: PendingChoice;
+  endsAt: number | null;
   username: string;
   disabled: boolean;
   onChoose: (option: string) => void;
@@ -47,6 +50,11 @@ export function ChoicePanel({
             ? (CHOICE_QUESTIONS[choice.type] ?? 'Make a choice.')
             : `Waiting for ${choice.username} to choose.`}
         </p>
+        {endsAt !== null && (
+          <div className="mb-4 flex justify-center">
+            <Countdown endsAt={endsAt} />
+          </div>
+        )}
 
         {isChooser ? (
           <div className="flex flex-wrap justify-center gap-2">

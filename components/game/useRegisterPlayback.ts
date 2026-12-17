@@ -39,12 +39,21 @@ export function useRegisterPlayback(
     const snapshot = board;
     const frames = registerPlayback(board, lasers);
     const start = lastPose.current;
+    const duration = frames.reduce((ms, frame) => ms + frame.duration, 0);
+    let frameEndsAt = board.playbackEndsAt == null ? 0 : board.playbackEndsAt - duration;
     let timer: number;
     function play(index: number) {
-      const frame = frames[index] ?? null;
-      setFrame(frame);
+      let frame = frames[index] ?? null;
+      const now = Date.now();
+      // Keep playback on the shared schedule after network or browser delays.
+      while (frame && frameEndsAt + frame.duration <= now) {
+        frameEndsAt += frame.duration;
+        index++;
+        frame = frames[index] ?? null;
+      }
       setIndex(index);
       if (!frame) {
+        setFrame(null);
         completed.current = snapshot;
         lastPose.current = snapshot.robots;
         setRobots(lastPose.current);
@@ -52,12 +61,20 @@ export function useRegisterPlayback(
         onComplete?.(snapshot);
         return;
       }
+      frameEndsAt += frame.duration;
+      const remaining = frameEndsAt - now;
+      setFrame({ ...frame, duration: remaining });
       const robots = snapshot.steps?.[frame.pose] ?? start;
       setRobots(robots);
       onStep?.(Math.max(0, frame.pose), frame.register);
-      timer = window.setTimeout(() => play(index + 1), frame.duration);
+      timer = window.setTimeout(() => play(index + 1), remaining);
     }
-    const startFrame = window.requestAnimationFrame(() => play(0));
+    const startFrame = window.requestAnimationFrame(() => {
+      if (snapshot.playbackEndsAt == null) frameEndsAt = Date.now();
+      const wait = frameEndsAt - Date.now();
+      if (wait > 0) timer = window.setTimeout(() => play(0), wait);
+      else play(0);
+    });
     return () => {
       window.cancelAnimationFrame(startFrame);
       window.clearTimeout(timer);
