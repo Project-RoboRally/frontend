@@ -7,6 +7,7 @@ import type {
   PutBackCardsRequest,
   UseUpgradeRequest,
 } from '@/types/lobby';
+import type { Card } from '@/types/playerGameState';
 
 /**
  * Sends a player's decisions during a running game to the game API.
@@ -21,6 +22,10 @@ export function checkGameExists(gameId: string) {
 
 export function submitProgram(gameId: string, body: ProgramRequest) {
   return apiPost<ProgramResponse>(`/api/games/${gameId}/program`, body);
+}
+
+export function saveProgramDraft(gameId: string, round: number, registers: (string | null)[]) {
+  return apiPost<Card[]>(`/api/games/${gameId}/program/draft`, { round, registers });
 }
 
 export function buyUpgrade(gameId: string, body: BuyUpgradeRequest) {

@@ -8,6 +8,7 @@ import {
   buyUpgrade,
   checkGameExists,
   makeChoice,
+  saveProgramDraft,
   skipUpgrade,
   startKickVote,
   submitProgram,
@@ -16,7 +17,6 @@ import {
 import { laserBeats, lastFiredRegister, type LaserBeat, type Shooter } from '@/lib/lasers';
 import { activePlayedRegister } from '@/lib/playedRegisters';
 import {
-  emptyRegisters,
   handCardsFromMat,
   instructionFromCard,
   REGISTER_COUNT,
@@ -26,13 +26,14 @@ import { usePlayerState } from '@/lib/socket/usePlayerState';
 import { usePresence } from '@/lib/socket/usePresence';
 import { getUsername } from '@/lib/username';
 import type { Board } from '@/types/board';
-import type { UpgradeType } from '@/types/playerGameState';
+import type { Card, PlayerGameState, UpgradeType } from '@/types/playerGameState';
 import type { Register } from '@/types/register';
 
 import {
   hudDisplayState,
   offlineNoticeFor,
   othersAsHudPlayers,
+  registersFromMat,
   shownRegistersForYou,
   youAsHudPlayer,
 } from './hudPlayers';
@@ -40,6 +41,7 @@ import {
 const NO_LASERS: LaserBeat[] = [];
 const GAME_CHECK_INTERVAL_MS = 5000;
 type PlaybackBatch = { board: Board; lasers: LaserBeat[] };
+type SavedDraft = { state: PlayerGameState; registers: Register[]; hand: Card[] };
 
 /**
  * All live state and actions for a running game.
@@ -67,11 +69,12 @@ export function useGame() {
   // Activation arrives in several messages when it pauses for a choice, so
   // remember which registers already fired this round.
   const [lasersFired, setLasersFired] = useState({ round: -1, upTo: -1 });
-  const [registers, setRegisters] = useState<Register[]>(emptyRegisters);
+  const [savedDraft, setSavedDraft] = useState<SavedDraft | null>(null);
   const [handOpen, setHandOpen] = useState(false);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
-  const [appliedHandKey, setAppliedHandKey] = useState<string | null>(null);
+  const [programmingRound, setProgrammingRound] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
   const [isUpgrading, setIsUpgrading] = useState(false);
   const [isChoosing, setIsChoosing] = useState(false);
@@ -79,6 +82,7 @@ export function useGame() {
   const [kickConfirm, setKickConfirm] = useState<string | null>(null);
   const [seenPhase, setSeenPhase] = useState<string | undefined>(undefined);
   const boardAtWait = useRef<Board | null>(null);
+  const programRequest = useRef(false);
 
   const liveBoard = playerState?.board ?? null;
   const board = animatingBoard ?? liveBoard;
@@ -121,7 +125,6 @@ export function useGame() {
       boardAtWait.current = board;
       return;
     }
-    setRegisters(emptyRegisters());
     setSelectedCardId(null);
     setHandOpen(false);
     setIsWaiting(false);
@@ -132,10 +135,8 @@ export function useGame() {
   const phase = playerState?.round.phase;
   const you = playerState?.players.find((player) => player.username === username);
   const youSubmitted = you?.programSubmitted ?? false;
-  const programmingHandKey =
-    playerState?.type === 'PROGRAMMING_STARTED'
-      ? JSON.stringify(playerState.playerMat?.hand ?? [])
-      : null;
+  const roundKey =
+    phase === 'PROGRAMMING' ? `${playerState?.gameId}:${playerState?.round.number}` : null;
 
   if (liveBoard !== heldLiveBoard) {
     setHeldLiveBoard(liveBoard);
@@ -169,13 +170,14 @@ export function useGame() {
     }
   }
 
-  if (programmingHandKey != null && programmingHandKey !== appliedHandKey) {
-    setAppliedHandKey(programmingHandKey);
-    setRegisters(emptyRegisters());
+  if (roundKey !== programmingRound) {
+    setProgrammingRound(roundKey);
     setSelectedCardId(null);
     setHandOpen(false);
-    setIsWaiting(false);
-    setError(null);
+    if (roundKey != null) {
+      setIsWaiting(false);
+      setError(null);
+    }
   }
 
   if (phase !== seenPhase) {
@@ -216,10 +218,23 @@ export function useGame() {
     !showingActivation &&
     (completedBoard === board || (liveBoard?.steps?.length ?? 0) === 0);
 
-  const handCards = handCardsFromMat(playerState?.playerMat?.hand);
-  const availableHand = handCards.filter(
-    (card) => !registers.some((register) => register.registerCard?.cardId === card.cardId),
-  );
+  // The timer announcement changes the deadline but does not edit this player's
+  // draft. Keep an acknowledged save if that announcement was already in flight.
+  const currentDraft =
+    savedDraft &&
+    phase === 'PROGRAMMING' &&
+    !youSubmitted &&
+    playerState?.gameId === savedDraft.state.gameId &&
+    playerState.round.number === savedDraft.state.round.number &&
+    (playerState === savedDraft.state || playerState.type === 'TIMER_STARTED')
+      ? savedDraft
+      : null;
+  if (savedDraft && !currentDraft) {
+    setSavedDraft(null);
+  }
+  const registers = currentDraft?.registers ?? registersFromMat(playerState?.playerMat?.registers);
+  const programmingHand = currentDraft?.hand ?? playerState?.playerMat?.hand;
+  const availableHand = handCardsFromMat(programmingHand);
   const selectedCard = availableHand.find((card) => card.cardId === selectedCardId) ?? null;
   const firstInstruction = registers[0]?.registerCard
     ? instructionFromCard(registers[0].registerCard)
@@ -229,39 +244,60 @@ export function useGame() {
   const cardsToPutBack = playerState?.playerMat?.cardsToPutBack ?? 0;
   const canProgram =
     phase === 'PROGRAMMING' &&
+    playerState?.gameId === gameId &&
     !youSubmitted &&
     !showingActivation &&
     !hasPlayedCards &&
     cardsToPutBack === 0;
-  const locked = isSubmitting || isWaiting || !playerState || finished || !canProgram;
+  const locked =
+    isSavingDraft ||
+    isSubmitting ||
+    isWaiting ||
+    reconnecting ||
+    !playerState ||
+    finished ||
+    !canProgram;
   const canRun = filledCount === REGISTER_COUNT && !locked && !repeatInRegisterOne;
   const waiting = isWaiting || (youSubmitted && phase === 'PROGRAMMING' && !finished);
 
-  const swapRegisters = (indexA: number, indexB: number) => {
-    if (locked) return;
-    if (indexA === 0 || indexB === 0) {
-      const incoming =
-        indexA === 0 ? registers[indexB].registerCard : registers[indexA].registerCard;
-      const instruction = incoming ? instructionFromCard(incoming) : null;
-      if (instruction && repeatsPreviousRegister(instruction)) {
-        setError('AGAIN cannot be placed in register 1');
+  async function saveRegisters(next: Register[]) {
+    if (locked || programRequest.current || !gameId || !playerState) return;
+    const instructions = [];
+    for (const { registerCard } of next) {
+      const instruction = registerCard && instructionFromCard(registerCard);
+      if (registerCard && !instruction) {
+        setError('One or more cards are not supported by the backend yet.');
         return;
       }
+      instructions.push(instruction);
     }
-    setRegisters((current) => {
-      const next = [...current];
-      next[indexA] = {
-        ...current[indexA],
-        registerRevealed: current[indexB].registerRevealed,
-        registerCard: current[indexB].registerCard,
-      };
-      next[indexB] = {
-        ...current[indexB],
-        registerRevealed: current[indexA].registerRevealed,
-        registerCard: current[indexA].registerCard,
-      };
-      return next;
-    });
+    if (instructions[0] && repeatsPreviousRegister(instructions[0])) {
+      setError('AGAIN cannot be placed in register 1');
+      return;
+    }
+    programRequest.current = true;
+    setIsSavingDraft(true);
+    setError(null);
+    try {
+      const hand = await saveProgramDraft(gameId, playerState.round.number, instructions);
+      setSavedDraft({ state: playerState, registers: next, hand });
+      setSelectedCardId(null);
+      if (instructions.every((instruction) => instruction !== null)) {
+        setHandOpen(false);
+      }
+    } catch (saveError) {
+      setError(getErrorMessage(saveError, 'Could not save your registers.'));
+    } finally {
+      programRequest.current = false;
+      setIsSavingDraft(false);
+    }
+  }
+
+  const swapRegisters = (indexA: number, indexB: number) => {
+    const next = [...registers];
+    next[indexA] = { ...registers[indexA], registerCard: registers[indexB].registerCard };
+    next[indexB] = { ...registers[indexB], registerCard: registers[indexA].registerCard };
+    void saveRegisters(next);
   };
 
   const placeCard = (index: number, cardId?: string) => {
@@ -271,30 +307,21 @@ export function useGame() {
         ? (availableHand.find((handCard) => handCard.cardId === cardId) ?? null)
         : selectedCard;
     if (card == null) return;
-    const instruction = instructionFromCard(card);
-    if (index === 0 && instruction && repeatsPreviousRegister(instruction)) {
-      setError('AGAIN cannot be placed in register 1');
-      return;
-    }
     const next = registers.map((register, i) =>
       i === index ? { ...register, registerCard: card } : register,
     );
-    setRegisters(next);
-    setSelectedCardId(null);
-    setError(null);
-    if (next.every((register) => register.registerCard !== null)) {
-      setHandOpen(false);
-    }
+    void saveRegisters(next);
   };
 
   async function handleRun() {
-    if (!canRun || !username) {
+    if (!canRun || !username || programRequest.current) {
       return;
     }
     if (!gameId) {
       setError('No game was found.');
       return;
     }
+    programRequest.current = true;
     setIsSubmitting(true);
     setError(null);
     try {
@@ -315,12 +342,12 @@ export function useGame() {
         setIsWaiting(true);
         return;
       }
-      setRegisters(emptyRegisters());
       setSelectedCardId(null);
       setIsWaiting(false);
     } catch (runError) {
       setError(getErrorMessage(runError, 'Could not run the program.'));
     } finally {
+      programRequest.current = false;
       setIsSubmitting(false);
     }
   }
@@ -451,11 +478,13 @@ export function useGame() {
     isUpgrading,
     isChoosing,
     isSubmitting,
+    isSavingDraft,
     showingActivation,
     hasPlayedCards,
     activeRegisterIndex,
     showWinner,
     availableHand,
+    programmingHand,
     handOpen,
     setHandOpen,
     selectedCardId,

@@ -38,8 +38,8 @@ function registersFromPlayed(board: Board | null, username: string): Register[] 
   });
 }
 
-function registersFromMat(
-  matRegisters: { index: number; card: { instruction: string } | null }[] | undefined,
+export function registersFromMat(
+  matRegisters: PlayerGameState['playerMat']['registers'] | undefined,
 ): Register[] {
   return buildRegisters((index) => {
     const card = matRegisters?.find((register) => register.index === index)?.card;
