@@ -70,6 +70,15 @@ function GameBoard() {
         <h1 className="text-xl font-bold sm:text-2xl">Game Board</h1>
         <div className="flex flex-wrap justify-end gap-2">
           <TutorialDialog />
+          {game.showWinner && (
+            <MatchResults
+              gameId={game.gameId}
+              key={game.gameId}
+              players={game.playerState?.players ?? []}
+              username={game.username}
+              winner={game.playerState?.winnerUsername ?? null}
+            />
+          )}
           <button
             className={`${buttonClassName} shrink-0 px-3 py-1.5 text-sm`}
             onClick={() => game.router.push('/main-menu')}
@@ -162,15 +171,6 @@ function GameBoard() {
         username={game.username}
         vote={game.vote}
       />
-
-      {game.showWinner ? (
-        <MatchResults
-          gameId={game.gameId}
-          players={game.playerState?.players ?? []}
-          username={game.username}
-          winner={game.playerState?.winnerUsername ?? null}
-        />
-      ) : null}
     </main>
   );
 }
