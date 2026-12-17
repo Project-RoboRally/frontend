@@ -12,7 +12,7 @@ import { buttonClassName, selectedClassName } from '@/lib/styles';
 import { ROBOT_COLORS, ROBOT_BG_COLORS } from '@/types/robot';
 import { ProgrammingTimer } from '@/components/ProgrammingTimer';
 import { kindOf } from '@/components/upgrades/shop/ReplaceUpgradePicker';
-import { UpgradeSlots } from '@/components/upgrades/OwnedUpgrades';
+import { OwnedUpgrades, UpgradeSlots } from '@/components/upgrades/OwnedUpgrades';
 import type { UpgradeType } from '@/types/playerGameState';
 
 /**
@@ -253,7 +253,7 @@ export default function HUD({
           <div className="shrink-0">
             <PlayerInfo player={player} />
           </div>
-          {/* Other players' energy and registers */}
+          {/* Other players' energy, registers, and installed upgrades */}
           <div className="flex shrink-0 flex-col gap-2">
             {gameState.players
               .filter((p) => p.username !== player.username)
@@ -264,7 +264,7 @@ export default function HUD({
                 return (
                   <div
                     key={p.username}
-                    className="flex items-center gap-1.5 rounded-lg border-2 px-2 py-1 shadow"
+                    className="flex flex-wrap items-center gap-1.5 rounded-lg border-2 px-2 py-1 shadow"
                     style={{
                       borderColor: otherColorHex,
                       backgroundColor: ROBOT_BG_COLORS[otherRobotModel],
@@ -328,6 +328,11 @@ export default function HUD({
                         );
                       })}
                     </div>
+                    {p.upgrades && p.upgrades.length > 0 ? (
+                      <div className="w-full border-t border-steel-dark pt-1.5">
+                        <OwnedUpgrades upgrades={p.upgrades} />
+                      </div>
+                    ) : null}
                   </div>
                 );
               })}
