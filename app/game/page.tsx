@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { TutorialDialog } from '@/app/tutorial/TutorialDialog';
 
 import Game from '@/components/Game';
+import { useDecisionOpen } from '@/components/Countdown';
 import { GameOverlays } from '@/components/game/GameOverlays';
 import { HandTray } from '@/components/game/HandTray';
 import { PhasePanel } from '@/components/game/PhasePanel';
@@ -26,6 +27,7 @@ export default function GamePage() {
 
 function GameBoard() {
   const game = useGame();
+  const decisionOpen = useDecisionOpen(game.playerState?.round.decisionStartsAt ?? null);
 
   if (game.gameGone) {
     return (
@@ -87,6 +89,7 @@ function GameBoard() {
           error={game.error}
           extraPanel={
             <PhasePanel
+              decisionOpen={decisionOpen}
               energy={game.energy}
               finished={game.finished}
               gameId={game.gameId}
@@ -147,6 +150,7 @@ function GameBoard() {
       <GameOverlays
         choice={game.choice}
         decisionEndsAt={game.playerState?.round.decisionEndsAt ?? null}
+        decisionOpen={decisionOpen}
         finished={game.finished}
         isChoosing={game.isChoosing}
         isVoting={game.isVoting}

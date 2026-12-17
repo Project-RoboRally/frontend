@@ -13,6 +13,7 @@ import type { Card, PlayerGameState, UpgradeType } from '@/types/playerGameState
  */
 export function PhasePanel({
   phase,
+  decisionOpen,
   showingActivation,
   youSubmitted,
   hasPlayedCards,
@@ -30,6 +31,7 @@ export function PhasePanel({
   onError,
 }: {
   phase: string | undefined;
+  decisionOpen: boolean;
   showingActivation: boolean;
   youSubmitted: boolean;
   hasPlayedCards: boolean;
@@ -47,7 +49,7 @@ export function PhasePanel({
   onError: (message: string | null) => void;
 }) {
   const endsAt = playerState?.round.decisionEndsAt ?? null;
-  if (phase === 'UPGRADE' && (!showingActivation || endsAt !== null)) {
+  if (phase === 'UPGRADE' && !showingActivation && decisionOpen) {
     return (
       <div className="space-y-2">
         <Countdown endsAt={endsAt} />

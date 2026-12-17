@@ -1,6 +1,7 @@
 /**
  * Builds the playback timeline from register cards, robot poses and laser volleys.
  * Movement frames share the card's one-second duration. Stationary cards hold the previous pose.
+ * The server schedules decisions using the same timing in PlaybackTiming.java.
  *
  * @Author Matthias
  */

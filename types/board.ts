@@ -89,4 +89,5 @@ export type Board = {
   registers?: BoardRegister[];
   playbackRegisters?: BoardRegister[];
   animation?: AnimationCue[];
+  playbackEndsAt?: number | null;
 };

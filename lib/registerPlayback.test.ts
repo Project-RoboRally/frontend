@@ -100,4 +100,5 @@ it('uses only the current batch and plays stationary cards before the lasers', (
     [0, 'MOVE_2', 'TELEPORT'],
     [0, undefined, 'LASERS'],
   ]);
+  expect(frames.reduce((elapsed, frame) => elapsed + frame.duration, 0)).toBe(2450);
 });

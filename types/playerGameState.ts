@@ -104,6 +104,7 @@ export type Round = {
   currentRegisterIndex: number | null;
   programmingEndsAt: number | null;
   decisionId?: string | null;
+  decisionStartsAt?: number | null;
   decisionEndsAt?: number | null;
   programmingTimeLimitSeconds: number;
 };
