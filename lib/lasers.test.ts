@@ -26,7 +26,25 @@ describe('laserBeams', () => {
   it('stops at a wall on either side of the border', () => {
     const robots = [robot('ada', 0, 'EAST')];
     const wallAhead = row({ 2: [{ type: 'WALL', side: 'WEST' }] });
-    expect(tiles(laserBeams(wallAhead, robots, {}))).toEqual([[1, false]]);
+    const beams = laserBeams(wallAhead, robots, {});
+    expect(tiles(beams)).toEqual([[1, false]]);
+    expect(beams[0]).toMatchObject({ origin: { x: 0, y: 0 }, endsAtBoundary: true });
+  });
+
+  it('draws the beam even when the wall is on the firing tile', () => {
+    const wall = row({ 0: [{ type: 'WALL', side: 'EAST' }] });
+    const beams = laserBeams(wall, [robot('ada', 0, 'EAST')], {});
+    expect(beams).toEqual([
+      {
+        x: 0,
+        y: 0,
+        direction: 'EAST',
+        lines: 1,
+        hit: false,
+        origin: { x: 0, y: 0 },
+        endsAtBoundary: true,
+      },
+    ]);
   });
 
   it('does not enter the priority antenna', () => {

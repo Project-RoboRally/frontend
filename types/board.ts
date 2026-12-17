@@ -57,6 +57,8 @@ export type PlayedCard = {
   card: { type: string; instruction: string };
   firstStep: number;
   stepCount: number;
+  firstCue?: number;
+  cueCount?: number;
 };
 
 export type BoardRegister = {
@@ -69,6 +71,14 @@ export type BoardOption = {
   name: string;
 };
 
+export type AnimationCue = {
+  type: 'FALL' | 'REBOOT' | 'TELEPORT' | 'PUSH' | 'VIRUS' | 'DAMAGE' | 'LASERS';
+  afterStep: number;
+  register: number;
+  origin?: { x: number; y: number } | null;
+  robots: string[];
+};
+
 export type Board = {
   width: number;
   height: number;
@@ -77,4 +87,6 @@ export type Board = {
   // One pose per robot after each turn or step. Empty when nothing just moved.
   steps?: BoardRobot[][];
   registers?: BoardRegister[];
+  playbackRegisters?: BoardRegister[];
+  animation?: AnimationCue[];
 };

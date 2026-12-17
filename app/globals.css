@@ -171,6 +171,90 @@ html.dyslexic-mode {
   }
 }
 
+.robot-fall {
+  animation: fall-into-pit var(--frame-duration) ease-in both;
+}
+
+.robot-arrive {
+  animation: robot-arrival var(--frame-duration) ease-out both;
+}
+
+.board-cue {
+  animation: board-pulse var(--frame-duration) ease-out both;
+}
+
+.board-virus {
+  --pulse-size: 4;
+}
+
+.virus-trail {
+  animation: virus-spread var(--frame-duration) ease-out both;
+  box-shadow: 0 0 0.5rem #bef264;
+}
+
+@keyframes virus-spread {
+  to {
+    left: var(--virus-target-x);
+    top: var(--virus-target-y);
+  }
+}
+
+.board-damage {
+  animation: damage-cards var(--frame-duration) ease-out both;
+}
+
+@keyframes fall-into-pit {
+  0%,
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+}
+
+@keyframes robot-arrival {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes board-pulse {
+  from {
+    opacity: 1;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(var(--pulse-size, 1.5));
+  }
+}
+
+@keyframes damage-cards {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-0.4rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .robot-fall,
+  .robot-arrive,
+  .board-cue,
+  .board-damage {
+    animation: none;
+  }
+}
+
 @font-face {
   font-family: 'Open Dyslexic';
   src: url('/fonts/OpenDyslexic-Regular.otf') format('opentype');
