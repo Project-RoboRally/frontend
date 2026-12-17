@@ -41,11 +41,13 @@ export function GameOverlays({
   isChoosing: boolean;
   onChoose: (option: string) => void;
 }) {
+  if (finished) return null;
+
   return (
     <>
       {vote || kickConfirm ? (
         <KickVotePanel
-          disabled={isVoting || finished}
+          disabled={isVoting}
           onBallot={onKickBallot}
           onCancel={onKickCancel}
           onConfirm={onKickConfirm}
@@ -59,7 +61,7 @@ export function GameOverlays({
         <ChoicePanel
           choice={choice}
           endsAt={decisionEndsAt}
-          disabled={isChoosing || finished}
+          disabled={isChoosing}
           onChoose={onChoose}
           username={username}
         />
