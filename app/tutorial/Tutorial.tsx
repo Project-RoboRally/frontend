@@ -22,7 +22,7 @@ const noteStyles = {
 };
 
 // Drawing all of the blocsk content for the slide (paragraph || list || note)
-function Blocks({ blocks }: { blocks: Block[] }) {
+function Blocks({ blocks, itemImages }: { blocks: Block[]; itemImages?: string[] }) {
   return (
     <div className="space-y-4 text-bone/90">
       {blocks.map((block, i) => {
@@ -38,12 +38,26 @@ function Blocks({ blocks }: { blocks: Block[] }) {
             return (
               <ListTag key={i} className="space-y-2">
                 {block.items.map((item, j) => (
-                  <li key={j} className="border-l-4 border-cobber py-0.5 pl-3 leading-snug">
-                    {block.ordered && (
-                      <span className="mr-2 font-bold text-cobber-light">{j + 1}.</span>
+                  <li
+                    key={j}
+                    className="flex items-center gap-3 border-l-4 border-cobber py-0.5 pl-3 leading-snug"
+                  >
+                    {itemImages?.[j] && (
+                      <Image
+                        alt=""
+                        className="size-10 shrink-0 rounded-sm border border-stone-600 bg-[#878581] object-contain"
+                        height={40}
+                        src={itemImages[j]}
+                        width={40}
+                      />
                     )}
-                    {/* or */}
-                    {item}
+                    <span>
+                      {block.ordered && (
+                        <span className="mr-2 font-bold text-cobber-light">{j + 1}.</span>
+                      )}
+                      {/* or */}
+                      {item}
+                    </span>
                   </li>
                 ))}
               </ListTag>
@@ -97,7 +111,7 @@ export function Tutorial({ onExit, inGame = false }: { onExit: () => void; inGam
       {' '}
       {/* if there is a picture on the slide dont hardcode the size, else hardcode it to fill the slide */}
       <h2 className="mb-4 text-2xl font-bold text-bone">{slide.title}</h2>
-      <Blocks blocks={slide.blocks} />
+      <Blocks blocks={slide.blocks} itemImages={slide.itemImages} />
     </article>
   );
 

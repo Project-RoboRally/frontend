@@ -28,6 +28,7 @@ export type Slide = {
   section: number;
   title: string;
   image?: string;
+  itemImages?: string[]; // One picture per list item on this slide, in the same order
   blocks: Block[];
 };
 
@@ -295,6 +296,16 @@ export const SLIDES: Slide[] = [
   {
     section: 6,
     title: 'Board elements',
+    itemImages: [
+      '/boardElements/conveyor_blue_straight.png',
+      '/boardElements/conveyor_green_straight.png',
+      '/boardElements/push_panel_1_3_5.png',
+      '/boardElements/gear_clockwise.png',
+      '/boardElements/one_laser_shooter.png',
+      '/purple_Robot.png',
+      '/boardElements/single_energy_space.png',
+      '/boardElements/checkpoint_1.png',
+    ],
     blocks: [
       p('They only affect a robot that ends a register on them, and fire in this order:'),
       list(
