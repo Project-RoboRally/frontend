@@ -3,7 +3,7 @@
 /**
  * CSS Tailwind code
  *
- * @author Kerem, Anton, Katarina, Caroline
+ * @author Kerem, Anton, Katarina, Caroline, August
  */
 
 :root {
@@ -246,11 +246,33 @@ html.dyslexic-mode {
   }
 }
 
+/* A push panel firing: the art punches toward its top, which the tile's
+   rotation turns into the push direction, then springs back. */
+.push-panel-fire {
+  animation: push-panel-punch var(--frame-duration) ease-out both;
+}
+
+@keyframes push-panel-punch {
+  0% {
+    transform: translateY(0);
+    filter: brightness(1);
+  }
+  40% {
+    transform: translateY(-22%);
+    filter: brightness(1.35);
+  }
+  100% {
+    transform: translateY(0);
+    filter: brightness(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .robot-fall,
   .robot-arrive,
   .board-cue,
-  .board-damage {
+  .board-damage,
+  .push-panel-fire {
     animation: none;
   }
 }
