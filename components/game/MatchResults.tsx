@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getErrorMessage } from '@/lib/api/client';
 import { joinRematch, MIN_PLAYERS } from '@/lib/api/lobby';
@@ -25,8 +25,14 @@ export function MatchResults({
   winner: string | null;
 }) {
   const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const scoreboardButton = useRef<HTMLButtonElement>(null);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
 
   async function handleRematch() {
     if (!gameId || joining) return;
@@ -42,14 +48,38 @@ export function MatchResults({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
-      <section
-        aria-labelledby="match-results"
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border-2 border-steel-dark bg-charcoal p-6 shadow-2xl sm:p-8"
+    <>
+      <button
+        aria-haspopup="dialog"
+        className={`${secondaryButtonClassName} px-3 py-1.5 text-sm`}
+        onClick={() => dialog.current?.showModal()}
+        ref={scoreboardButton}
+        type="button"
       >
-        <h2 className="text-3xl font-bold" id="match-results">
-          Game Over
-        </h2>
+        Scoreboard
+      </button>
+      <dialog
+        aria-labelledby="match-results"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border-2 border-steel-dark bg-charcoal p-6 text-bone shadow-2xl backdrop:bg-black/60 sm:p-8"
+        onCancel={(event) => {
+          if (joining) event.preventDefault();
+        }}
+        onClose={() => scoreboardButton.current?.focus()}
+        ref={dialog}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-3xl font-bold" id="match-results">
+            Game Over
+          </h2>
+          <button
+            className={`${secondaryButtonClassName} px-3 py-1.5 text-sm`}
+            disabled={joining}
+            onClick={() => dialog.current?.close()}
+            type="button"
+          >
+            Minimize
+          </button>
+        </div>
         <p className="mt-2 text-lg" role="status">
           {winner === username ? 'You win!' : winner ? `${winner} wins!` : 'The match has ended.'}
         </p>
@@ -105,7 +135,7 @@ export function MatchResults({
             Back to Main Menu
           </button>
         </div>
-      </section>
-    </div>
+      </dialog>
+    </>
   );
 }
